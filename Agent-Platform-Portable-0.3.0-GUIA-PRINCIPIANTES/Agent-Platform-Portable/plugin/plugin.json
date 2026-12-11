@@ -1,0 +1,13 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agent-platform",
+  "displayName": "Agent Platform",
+  "version": "0.3.0",
+  "description": "Portable self-contained Antigravity platform with 6 coordinated agents, 18 on-demand skills, bundled core governance policies, ICM hackathon workflows, and persistent routing rules.",
+  "suggestedPrompts": [
+    "Start a personal engineering task.",
+    "Analyze this hackathon challenge and propose a feasible MVP.",
+    "Coordinate a project and verify delegated results."
+  ],
+  "logo": "assets/logo.svg"
+}
