@@ -11,7 +11,7 @@ La idea central: el contexto del proyecto vive en archivos versionados, no en ch
 | Pieza | Por qué existe |
 |---|---|
 | `AGENTS.md` | Constitución del equipo: fuentes de verdad, roles, reglas y protocolo. |
-| `CLAUDE.md` | Copia de `AGENTS.md` que Claude Code carga solo. **Si se edita uno, se edita el otro.** |
+| `CLAUDE.md` | Enlace simbólico a `AGENTS.md` para que Claude Code lo cargue solo. Se edita únicamente `AGENTS.md`. |
 | `docs/inbox/` | Material crudo del Día 1 (briefs, PDFs, capturas, audios transcritos) antes de `grill-me`. |
 | `docs/producto.md` | Alcance del MVP: problema, roles, flujos core y lo que queda fuera. |
 | `docs/adr/` | Registro del porqué de cada decisión, para que ningún agente la revierta. Plantilla: `0000-template.md`. |
@@ -36,7 +36,7 @@ Las carpetas `docs/artifacts/ui-preview/`, `docs/artifacts/specs/`, `docs/plans/
 |---|---|---|---|
 | **1. Orquestador, diseño y ejecución core** | Claude Code + AGY | `docs/producto.md`, `docs/design/`, `docs/artifacts/`, `docs/plans/`, código en `feat/*` | `grill-me`, sistema de diseño, artefactos, tickets y su ejecución. |
 | **2. Investigación técnica y UX** | Grok | `docs/references/` | Briefs de máximo 60 líneas. |
-| **3. Seguridad, QA y release** | Codex + Playwright | Comentarios y veredictos en los PR | Auditoría de seguridad y QA visual a `375px` y `1440px`. **Poder de veto.** |
+| **3. Seguridad, QA y release** | Codex + Playwright | Comentarios y veredictos en los PR | Auditoría de seguridad y QA visual a `375px` y `1440px`. **Poder de veto** sobre PRs de código. |
 | **4. PM e integración** | Open Claude | `docs/adr/`, `docs/inbox/`, tablero Kanban | ADRs, material crudo, tablero y coordinación de merges. |
 
 Excepciones acordadas:
@@ -45,7 +45,9 @@ Excepciones acordadas:
 - `AGENTS.md`, `CLAUDE.md`, `skills/` y este playbook: se cambian solo por PR coordinado por el Integrante 4.
 - `AGENTS.md` permite a Claude y Open Claude redactar ADRs y tickets. En este equipo, los ADRs son del Integrante 4 y los tickets del Integrante 1.
 
-**Veto:** ningún PR se mergea sin `VEREDICTO: APROBADO` de Codex en el propio PR. Con `RECHAZADO`, vuelve al autor. El PM puede recortar alcance, pero no saltarse el veto.
+**Veto:** todo PR con cambios de código (`feat/*`, `fix/*`) o que toque cualquier archivo fuera de `docs/` requiere `VEREDICTO: APROBADO` de Codex en el propio PR. Con `RECHAZADO`, vuelve al autor. El PM puede recortar alcance, pero no saltarse el veto.
+
+**Exención:** un PR que solo modifique archivos dentro de `docs/` (briefs de Grok, ADRs, etc.) no pasa por Codex; basta la aprobación rápida del Integrante 1 o 4.
 
 ---
 
@@ -70,9 +72,10 @@ chmod 600 .env
 # Edita .env y escribe tu token después de GITHUB_TOKEN=
 ```
 
-- Cada integrante usa **su propio token**, con la menor vigencia útil.
+- Cada integrante usa **su propio token**.
 - El dueño del repo puede usar un token *fine-grained* limitado a este repo (Contents, Pull requests e Issues en lectura y escritura).
 - Los colaboradores necesitan un token *classic* con scope `repo` (`public_repo` si el repo es público): GitHub no permite tokens fine-grained sobre el repo personal de otro usuario.
+- **Pon una expiración corta al token (7 o 30 días) y revócalo al finalizar el proyecto.** Un token *classic* con scope `repo` da acceso a todos tus repositorios, no solo a este.
 - Nunca pegues el token en un chat, commit, captura o PR. Si se filtra, revócalo.
 
 ### 3.4 Cargar el token y abrir el agente
@@ -168,7 +171,7 @@ Tu zona de escritura: docs/adr/, docs/inbox/ y el tablero Kanban.
 - Ordena el material crudo en docs/inbox/ sin alterar su sentido y avisa al Integrante 1.
 - Registra decisiones con skills/adr-writer.md (numeración secuencial: 0001, 0002...).
 - Mantén WIP=1 por integrante y haz checkpoint cada 10 minutos: qué está en curso, qué bloquea, qué sigue.
-- Coordina merges de uno en uno y solo con VEREDICTO: APROBADO de Codex.
+- Coordina merges de uno en uno. PR con código o archivos fuera de docs/: solo con VEREDICTO: APROBADO de Codex. PR solo de docs/: basta tu aprobación o la del Integrante 1.
 - No escribas código de producto ni edites zonas de otros.
 ```
 
@@ -193,8 +196,8 @@ El stack y los comandos de la sección 4 de `AGENTS.md` / `CLAUDE.md` están `<p
 
 ```text
 Int. 1  ticket READY -> AGY en feat/* -> PR ----------------.
-Int. 2  REQUESTS.md PENDIENTE -> brief -> PR -> LISTO       |
-Int. 3  <--------------------- audita PR <------------------'
+Int. 2  REQUESTS.md PENDIENTE -> brief -> PR -> LISTO       |  (solo docs/: aprueba Int. 1 o 4)
+Int. 3  <--------------- audita PR de código <--------------'
           APROBADO -> Int. 4 coordina el merge -> todos hacen git pull
           RECHAZADO -> vuelve al autor
 Int. 4  tablero, ADRs, desbloqueos y checkpoints

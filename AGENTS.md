@@ -33,4 +33,5 @@
 - **Sync obligatorio:** Ejecuta `git pull` antes de iniciar cualquier sesion con un agente.
 - **Claude -> Grok:** Claude anota dudas en `docs/references/REQUESTS.md`; Grok sube briefs a `docs/references/` y marca `LISTO`.
 - **AGY -> Codex:** AGY trabaja siempre en rama `feat/task-XXX-...` y abre Pull Request usando `.github/PULL_REQUEST_TEMPLATE.md`.
-- **Aprobacion:** Ningun PR se mergea sin veredicto `APROBADO` de Codex en el Pull Request.
+- **Aprobacion (codigo):** Todo PR con cambios de codigo (`feat/*`, `fix/*`) o que toque cualquier archivo fuera de `docs/` no se mergea sin veredicto `APROBADO` de Codex en el Pull Request.
+- **Aprobacion (documentacion):** Un PR que solo modifique archivos dentro de `docs/` queda exento del veto de Codex; requiere aprobacion rapida del Integrante 1 o 4.
