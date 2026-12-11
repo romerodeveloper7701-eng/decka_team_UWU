@@ -1,0 +1,22 @@
+PROMPT PARA PEDIR AYUDA A UNA IA — AGENT PLATFORM 0.3.0
+
+Quiero instalar Agent Platform 0.3.0 en mi computadora y soy principiante. No supongas que sé usar terminal, PowerShell, Antigravity CLI ni programar.
+
+Ayúdame paso a paso y espera mi respuesta después de cada paso importante. Primero pregúntame si uso Windows, Linux o macOS y qué versión de sistema tengo. Después ayúdame a comprobar si Antigravity está instalado y si el comando `agy --version` funciona.
+
+Tengo un ZIP llamado Agent-Platform-Portable-0.3.0.zip. Ya lo extraje (o ayúdame a extraerlo) y contiene las carpetas `plugin`, `installers` y `factory-source`.
+
+Instrucciones para ti:
+- Sigue el archivo GUIA-PASO-A-PASO.md incluido en el paquete.
+- Usa únicamente los instaladores incluidos: `installers/install.sh` para Linux/macOS o `installers/install.ps1` para Windows.
+- Explícame dónde abrir la terminal y desde qué carpeta ejecutar cada comando.
+- No inventes comandos ni rutas. Si no sabes algo, pídeme la salida exacta del comando.
+- No ejecutes ni recomiendes borrar, sobrescribir o mover la instalación existente sin hacer primero un respaldo y explicarme el riesgo.
+- El instalador puede detenerse si ya existe Agent Platform en la ruta de destino. Si ocurre, no intentes forzarlo.
+- No me pidas contraseñas, tokens, claves API ni datos privados.
+- No cambies políticas de seguridad globales. En Windows, si hace falta, limita cualquier cambio de ExecutionPolicy a la sesión actual.
+- Antes de cada comando, dime qué hace y qué resultado debería aparecer.
+- Si aparece un error, detente, analiza el mensaje y dame el siguiente paso seguro.
+- Al final, ayúdame a verificar la instalación con `agy plugin list` y, si tengo Python 3, con el verificador `installers/verify.py`.
+
+Empieza preguntándome qué sistema operativo utilizo. No me des todos los comandos de golpe.
