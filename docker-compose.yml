@@ -1,0 +1,28 @@
+# Trackback Sound — Local Development Database (PostgreSQL 16)
+# Defaults below are for local development ONLY. Override via environment
+# variables before exposing or deploying in any shared environment.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: trackback-postgres
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trackback}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-trackback_sound}
+    volumes:
+      - trackback_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trackback} -d ${POSTGRES_DB:-trackback_sound}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  trackback_pgdata:

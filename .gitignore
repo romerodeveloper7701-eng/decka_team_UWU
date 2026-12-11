@@ -1,7 +1,29 @@
-.env
-.env.local
+# Dependencies
 node_modules/
+
+# Build outputs
 dist/
-build/
-.DS_Store
+*.tsbuildinfo
+
+# Environment files (keep .env.example templates tracked)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Secrets, certificates and local credentials
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+credentials*.json
+
+# Local tooling / design inspection / orchestration artifacts
+.figma_inspection/
+.icm/
+
+# Logs, OS files and coverage
 *.log
+.DS_Store
+coverage/
