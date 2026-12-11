@@ -1,0 +1,24 @@
+{
+  "name": "trackback-sound-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trackback Sound MVP monorepo (React + Tailwind CSS, NestJS, PostgreSQL)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@trackback/web run dev",
+    "dev:api": "npm --workspace=@trackback/api run start:dev",
+    "build:web": "npm --workspace=@trackback/web run build",
+    "build:api": "npm --workspace=@trackback/api run build",
+    "build": "npm run build:web && npm run build:api",
+    "typecheck:web": "npm --workspace=@trackback/web run typecheck",
+    "typecheck:api": "npm --workspace=@trackback/api run typecheck",
+    "typecheck": "npm run typecheck:web && npm run typecheck:api",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
