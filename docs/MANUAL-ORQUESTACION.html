@@ -39,18 +39,18 @@
 <p class="eyebrow">Manual operativo y arquitectura del equipo</p>
 <h1>Orquestación Multi-Agente — decka_team_UWU</h1>
 <p class="subtitle">Guía completa de lo construido, propósito de cada archivo, skills, servidores MCP, herramientas de Agent Platform, roles de los 4 integrantes y flujo de trabajo en paralelo.</p>
-<div class="meta"><b>Repositorio:</b> <code>romerodeveloper7701-eng/decka_team_UWU</code> &nbsp;|&nbsp; <b>Rama protegida:</b> <code>main</code> &nbsp;|&nbsp; <b>Equipo:</b> 4 integrantes &nbsp;|&nbsp; <b>Versión del manual:</b> 2 (11 dic 2026)</div>
+<div class="meta"><b>Repositorio:</b> <code>romerodeveloper7701-eng/decka_team_UWU</code> &nbsp;|&nbsp; <b>Rama protegida:</b> <code>main</code> &nbsp;|&nbsp; <b>Equipo:</b> 4 integrantes &nbsp;|&nbsp; <b>Versión del manual:</b> 2.1 (11 dic 2026)</div>
 
 <div class="callout"><b>Filosofía central:</b> En lugar de depender de chats improvisados donde los agentes de IA alucinan, contradicen decisiones previas y queman tokens, construimos una <b>fábrica de software gobernada por documentación</b>. Toda regla, diseño, decisión técnica y tarea vive versionada en Git, y GitHub actúa como el bus de comunicación entre las 4 laptops del equipo.</div>
 
-<div class="callout new"><b>Novedades de la versión 2:</b> se incorporó al repositorio el paquete <b>Agent Platform 0.3.0</b> en <code>tools/agent-platform/</code>: 6 agentes, 18 skills especializadas, 6 políticas centrales y 7 workflows de hackatón. Las 18 skills quedan además registradas como comandos <code>/</code> en <code>.claude/skills/</code>. Ver la nueva sección 4. Estado: integrado mediante el <b>PR #1</b> (<code>chore/agent-platform-tools</code>), sujeto al veredicto de Codex antes del merge a <code>main</code>.</div>
+<div class="callout new"><b>Novedades de la versión 2:</b> se incorporó al repositorio el paquete <b>Agent Platform 0.3.0</b> en <code>tools/agent-platform/</code>: 6 agentes, 18 skills especializadas, 6 políticas centrales y 7 workflows de hackatón. Las 18 skills quedan además registradas como comandos <code>/</code> en <code>.claude/skills/</code>. El catálogo completo de skills está en la sección 3 y el resto del paquete en la sección 4. Estado: integrado mediante el <b>PR #1</b> (<code>chore/agent-platform-tools</code>), sujeto al veredicto de Codex antes del merge a <code>main</code>.</div>
 
 <h2>1. Qué construimos hasta ahora</h2>
 <p>Antes de recibir el brief real del proyecto, dejamos lista una base agnóstica al producto y completamente operativa. Los hitos completados incluyen:</p>
 <ul>
   <li><b>Esqueleto de orquestación en Git:</b> Inicialización del repositorio, enlace remoto en GitHub, protección de la rama <code>main</code> mediante Ruleset (exigiendo Pull Request, bloqueo de force-push y borrado) e incorporación de los 4 integrantes como colaboradores con permiso <i>Write</i>.</li>
   <li><b>Constitución única:</b> Creación de <code>AGENTS.md</code> y enlace simbólico <code>CLAUDE.md</code> apuntando al mismo archivo para que todos los agentes lean exactamente las mismas reglas sin duplicación.</li>
-  <li><b>Catálogo de 9 skills y 6 comandos nativos:</b> Definición de procedimientos estandarizados en <code>skills/</code> y registro de las 6 skills de orquestación en <code>.claude/skills/</code> para invocarlas como comandos <code>/nombre</code> dentro de Claude Code.</li>
+  <li><b>Catálogo de skills y comandos nativos:</b> Definición de 9 procedimientos estandarizados propios en <code>skills/</code> y registro de las 6 skills de orquestación en <code>.claude/skills/</code> para invocarlas como comandos <code>/nombre</code> dentro de Claude Code. Con Agent Platform el catálogo crece a 27 skills y 24 comandos (sección 3).</li>
   <li><b>Conectividad MCP y entorno seguro:</b> Configuración de <code>.mcp.json</code> con GitHub, Playwright, Filesystem y Context7; resguardo de credenciales en <code>.env</code> (excluido por <code>.gitignore</code>) y carga automática de <code>GITHUB_TOKEN</code> en Fedora mediante <code>direnv</code>.</li>
   <li><b>Protocolo multi-laptop:</b> Creación de la bandeja de pedidos <code>docs/references/REQUESTS.md</code>, la plantilla obligatoria de Pull Requests (<code>.github/PULL_REQUEST_TEMPLATE.md</code>) y el manual interno <code>docs/PLAYBOOK-EQUIPO.md</code>.</li>
   <li><b>Agent Platform 0.3.0 integrado</b><span class="tag-new">NUEVO</span><b>:</b> Paquete portable en <code>tools/agent-platform/</code> con 6 agentes (2 orquestadores y 4 especialistas), 18 skills de desarrollo, seguridad, testing y orquestación, 6 políticas centrales de gobernanza, 7 workflows de hackatón e instaladores para AGY (Linux/macOS y Windows). Las 18 skills se registraron también en <code>.claude/skills/</code>, sin modificar ni reemplazar ninguna de las 15 skills previas (las 9 de <code>skills/</code> y las 6 de <code>.claude/skills/</code>).</li>
@@ -70,16 +70,19 @@
     <tr><td><code>docs/design/</code></td><td>Int. 1 (Claude)</td><td>Sistema de diseño legible por máquina: <code>design.md</code>, <code>tokens.json</code> (colores, tipografía, espaciados), <code>flows.md</code> (4 estados UI) y <code>components.md</code>.</td></tr>
     <tr><td><code>docs/artifacts/</code></td><td>Int. 1 (Claude)</td><td>Validación barata antes de programar: prototipos HTML autocontenidos (<code>ui-preview/</code>) y contratos de API o BD (<code>specs/</code>).</td></tr>
     <tr><td><code>docs/plans/</code></td><td>Int. 1 (Claude)</td><td>Tickets atómicos por sprint (1 a 3 archivos por ticket) usando <code>TASK-TEMPLATE.md</code>. AGY solo ejecuta tickets en estado <code>READY</code>.</td></tr>
-    <tr><td><code>skills/</code></td><td>Todo el equipo</td><td>Los 9 manuales de procedimiento propios del equipo (orquestación, investigación y auditoría).</td></tr>
-    <tr><td><code>.claude/skills/</code><span class="tag-new">ACTUALIZADO</span></td><td>Todo el equipo</td><td>Skills expuestas como comandos <code>/</code> en Claude Code: las 6 de orquestación del equipo más las 18 de Agent Platform (24 en total).</td></tr>
+    <tr><td><code>skills/</code></td><td>Todo el equipo</td><td>Los 9 manuales de procedimiento propios del equipo (orquestación, investigación y auditoría). Catálogo en la sección 3.1.</td></tr>
+    <tr><td><code>.claude/skills/</code><span class="tag-new">ACTUALIZADO</span></td><td>Todo el equipo</td><td>Skills expuestas como comandos <code>/</code> en Claude Code: las 6 de orquestación del equipo más las 18 de Agent Platform (24 en total). Catálogo en la sección 3.</td></tr>
     <tr><td><code>tools/agent-platform/</code><span class="tag-new">NUEVO</span></td><td>Int. 1 (AGY) / Todo el equipo</td><td>Paquete Agent Platform 0.3.0 completo: <code>plugin/</code> (lo que instala AGY), <code>factory-source/</code> (agentes, perfiles, workflows y documentación fuente), <code>installers/</code>, guía paso a paso y <code>SHA256SUMS</code> para verificar integridad.</td></tr>
     <tr><td><code>.github/PULL_REQUEST_TEMPLATE.md</code></td><td>Int. 1B y Int. 3</td><td>Plantilla automática de PR que vincula ticket, artefacto y ADR, e instruye a Codex para auditar sin pedir contexto adicional.</td></tr>
     <tr><td><code>.mcp.json</code> y <code>.env</code></td><td>Local por laptop</td><td>Declara los servidores MCP del proyecto. <code>.env</code> guarda el <code>GITHUB_TOKEN</code> personal y nunca se sube a GitHub.</td></tr>
   </tbody>
 </table>
 
-<h2>3. Catálogo de Skills del equipo y comandos nativos</h2>
-<p>Las 9 skills propias definen exactamente cómo debe ejecutarse cada fase del flujo del equipo. Las 6 de orquestación están registradas como comandos <code>/</code> en Claude Code; las 3 restantes pertenecen exclusivamente a Grok y Codex. Las 18 skills de Agent Platform se documentan en la sección 4.</p>
+<h2>3. Catálogo completo de Skills y comandos nativos <span class="tag-new">ACTUALIZADO</span></h2>
+<p>El proyecto cuenta con <b>27 skills</b>: las 9 propias del equipo (en <code>skills/</code>) y las 18 incorporadas con Agent Platform 0.3.0 (en <code>tools/agent-platform/plugin/skills/</code>). De ellas, <b>24 están registradas como comandos <code>/</code></b> en Claude Code (<code>.claude/skills/</code>): las 6 de orquestación del equipo y las 18 de Agent Platform. Las 3 restantes (<code>research-brief</code>, <code>security-review</code> y <code>visual-qa-review</code>) pertenecen exclusivamente a Grok y Codex, que las leen como archivo.</p>
+<p>Claude Code solo mantiene en contexto la descripción breve de cada comando; el contenido completo de una skill se carga únicamente al invocarla. Regla de uso: cargar solo la skill relevante para la tarea, nunca varias a la vez sin necesidad.</p>
+
+<h3>3.1 Skills del equipo (9)</h3>
 <table>
   <thead><tr><th style="width:22%">Skill / Comando</th><th style="width:14%">Agente</th><th style="width:13%">Fase</th><th>Qué hace y cuándo se usa</th></tr></thead>
   <tbody>
@@ -95,11 +98,58 @@
   </tbody>
 </table>
 
+<h3>3.2 Skills de Agent Platform (18) <span class="tag-new">NUEVO</span></h3>
+<p>Todas se invocan como comando <code>/nombre</code> en Claude Code; en AGY se cargan con el plugin (sección 4.4). La columna <i>Agente</i> es la asignación sugerida para respetar las zonas exclusivas de la sección 6; el equipo puede ajustarla mediante un ADR.</p>
+<table>
+  <thead><tr><th style="width:24%">Comando</th><th style="width:14%">Agente</th><th style="width:13%">Fase</th><th>Qué hace y cuándo se usa</th></tr></thead>
+  <tbody>
+    <tr><td colspan="4" style="background:#e6ebf1;font-weight:bold">Orquestación y producto</td></tr>
+    <tr><td><code>/hackathon-mvp</code></td><td>Claude Code</td><td>1. Producto</td><td>Convierte el reto, la rúbrica o la especificación en un MVP viable y en un plan de entrega. Se usa junto a <code>/grill-me</code> cuando hay rúbrica de evaluación.</td></tr>
+    <tr><td><code>/hackathon-profile</code></td><td>Claude Code</td><td>1. Producto (transversal)</td><td>Perfil operativo de competencia: alineación con la rúbrica, planificación del MVP, integración, pruebas y demo.</td></tr>
+    <tr><td><code>/orchestration-router</code></td><td>Claude / Open Claude</td><td>5. Planeación</td><td>Clasifica una tarea de ingeniería por nivel (<code>T0</code>–<code>T3</code>), decide la delegación a especialistas y la conduce por planificación, implementación y revisión. No usar para preguntas simples.</td></tr>
+    <tr><td><code>/platform-core</code></td><td>Claude / Open Claude</td><td>Transversal</td><td>Reglas compartidas de los orquestadores: permisos, evaluación de evidencia, delegación e integración de resultados. Incluye las 6 políticas centrales en <code>references/core/</code>.</td></tr>
+    <tr><td colspan="4" style="background:#e6ebf1;font-weight:bold">Desarrollo</td></tr>
+    <tr><td><code>/backend-patterns</code></td><td>AGY</td><td>6. Implementación</td><td>Patrones de arquitectura backend, diseño de APIs y optimización de base de datos para Node.js, Express y rutas API de Next.js.</td></tr>
+    <tr><td><code>/frontend-patterns</code></td><td>AGY</td><td>6. Implementación</td><td>Patrones de React y Next.js: componentes, manejo de estado, rendimiento y buenas prácticas de UI.</td></tr>
+    <tr><td><code>/frontend-a11y</code></td><td>AGY + Codex</td><td>6. Implementación / 7. Auditoría</td><td>Accesibilidad en React/Next.js: HTML semántico, ARIA, etiquetas de formularios, navegación por teclado y gestión del foco. Complementa <code>visual-qa-review</code>.</td></tr>
+    <tr><td><code>/modern-python</code></td><td>AGY</td><td>6. Implementación</td><td>Configura y mantiene proyectos Python modernos: tipado, linting, dependencias, empaquetado y pruebas. Solo si el stack elegido es Python.</td></tr>
+    <tr><td colspan="4" style="background:#e6ebf1;font-weight:bold">Testing y corrección</td></tr>
+    <tr><td><code>/bug-fix-validation</code></td><td>AGY</td><td>6. Implementación</td><td>Reproduce, corrige y verifica un bug concreto con la corrección mínima, evidencia y prueba de regresión. Ideal para tickets <code>fix/*</code>.</td></tr>
+    <tr><td><code>/property-based-testing</code></td><td>AGY / Codex</td><td>6. Implementación / 7. Auditoría</td><td>Diseña pruebas basadas en propiedades e invariantes (Python, JS/TS, Rust) cuando una regla debe cumplirse para un dominio amplio de entradas.</td></tr>
+    <tr><td><code>/ai-regression-testing</code></td><td>Codex</td><td>7. Auditoría</td><td>Estrategias de regresión para código asistido por IA; detecta los puntos ciegos cuando el mismo modelo escribe y revisa un cambio.</td></tr>
+    <tr><td colspan="4" style="background:#e6ebf1;font-weight:bold">Seguridad</td></tr>
+    <tr><td><code>/code-review-security</code></td><td>Codex</td><td>7. Auditoría</td><td>Audita código fuente en busca de vulnerabilidades y malas prácticas según clases OWASP (inyección, autenticación, criptografía, manejo de datos). Sirve para diffs de PR o módulos concretos.</td></tr>
+    <tr><td><code>/api-security-review</code></td><td>Codex</td><td>7. Auditoría</td><td>Audita APIs contra el OWASP API Security Top 10 (2023): autenticación, autorización, validación y exposición de información.</td></tr>
+    <tr><td><code>/secrets-scan</code></td><td>Codex</td><td>7. Auditoría</td><td>Busca contraseñas, tokens, claves API y secretos expuestos en código y repositorio.</td></tr>
+    <tr><td><code>/sca-audit</code></td><td>Codex</td><td>7. Auditoría</td><td>Evalúa dependencias: vulnerabilidades conocidas, riesgos de cadena de suministro y componentes desactualizados.</td></tr>
+    <tr><td><code>/mcp-server-review</code></td><td>Codex</td><td>Decisiones / 7. Auditoría</td><td>Audita servidores MCP (configuración, herramientas, permisos, autenticación, exposición de datos). Usar <b>antes</b> de añadir un MCP nuevo a <code>.mcp.json</code>.</td></tr>
+    <tr><td><code>/agent-security-hardening</code></td><td>Codex</td><td>7. Auditoría</td><td>Hardening de frameworks de agentes de IA que procesan contenido no confiable, invocan herramientas o manejan credenciales. Solo si el producto incluye agentes de IA.</td></tr>
+    <tr><td colspan="4" style="background:#e6ebf1;font-weight:bold">Uso personal (no aplica al proyecto)</td></tr>
+    <tr><td><code>/personal-profile</code></td><td>—</td><td>—</td><td>Perfil de aprendizaje y proyectos personales. Se incluye porque forma parte del paquete; no se usa en el flujo del equipo.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3 Mapa rápido: qué skill usar en cada fase</h3>
+<table>
+  <thead><tr><th style="width:18%">Fase</th><th style="width:22%">Agente</th><th>Skills disponibles</th></tr></thead>
+  <tbody>
+    <tr><td>1. Producto</td><td>Claude Code</td><td><code>/grill-me</code>, <code>/hackathon-mvp</code>, <code>/hackathon-profile</code></td></tr>
+    <tr><td>2. Investigación</td><td>Grok</td><td><code>skills/research-brief.md</code></td></tr>
+    <tr><td>3. Diseño</td><td>Claude Code</td><td><code>/design-system-builder</code></td></tr>
+    <tr><td>4. Artefactos</td><td>Claude Code</td><td><code>/ui-prototype-artifact</code>, <code>/artifact-preview</code></td></tr>
+    <tr><td>5. Planeación</td><td>Claude Code</td><td><code>/task-handoff</code>, <code>/orchestration-router</code></td></tr>
+    <tr><td>6. Implementación</td><td>AGY</td><td><code>/backend-patterns</code>, <code>/frontend-patterns</code>, <code>/frontend-a11y</code>, <code>/modern-python</code>, <code>/bug-fix-validation</code>, <code>/property-based-testing</code></td></tr>
+    <tr><td>7. Auditoría</td><td>Codex</td><td><code>skills/security-review.md</code>, <code>skills/visual-qa-review.md</code>, <code>/code-review-security</code>, <code>/api-security-review</code>, <code>/secrets-scan</code>, <code>/sca-audit</code>, <code>/ai-regression-testing</code>, <code>/frontend-a11y</code>, <code>/agent-security-hardening</code></td></tr>
+    <tr><td>Decisiones</td><td>Claude / Open Claude / Codex</td><td><code>/adr-writer</code>, <code>/mcp-server-review</code> (antes de añadir un MCP)</td></tr>
+    <tr><td>Transversal</td><td>Orquestadores</td><td><code>/platform-core</code> (políticas centrales)</td></tr>
+  </tbody>
+</table>
+
 <h2>4. Agent Platform 0.3.0: herramientas incorporadas <span class="tag-new">NUEVO</span></h2>
 <p>Agent Platform es un paquete portable de agentes y skills, pensado originalmente como plugin de Antigravity (AGY). En el repositorio vive en <code>tools/agent-platform/</code> y se aprovecha de dos formas:</p>
 <ul>
-  <li><b>Claude Code:</b> las 18 skills están registradas en <code>.claude/skills/</code> y se invocan como <code>/nombre</code>. Claude Code solo mantiene en contexto la descripción de cada skill; el contenido completo se carga al invocarla.</li>
-  <li><b>AGY (Antigravity):</b> se instala el plugin completo (agentes + skills + políticas) con el instalador incluido. Ver la sección 4.5.</li>
+  <li><b>Claude Code:</b> las 18 skills están registradas en <code>.claude/skills/</code> y se invocan como <code>/nombre</code>. El detalle de cada una, con su agente y fase, está en el catálogo de la sección 3.2.</li>
+  <li><b>AGY (Antigravity):</b> se instala el plugin completo (agentes + skills + políticas) con el instalador incluido. Ver la sección 4.4.</li>
 </ul>
 
 <h3>4.1 Los 6 agentes</h3>
@@ -116,37 +166,7 @@
   </tbody>
 </table>
 
-<h3>4.2 Las 18 skills y su uso sugerido por rol</h3>
-<p>La columna <i>Rol sugerido</i> es una propuesta para respetar las zonas exclusivas de la sección 6; el equipo puede ajustarla mediante un ADR.</p>
-<table>
-  <thead><tr><th style="width:25%">Comando</th><th style="width:18%">Rol sugerido</th><th>Qué hace y cuándo se usa</th></tr></thead>
-  <tbody>
-    <tr><td colspan="3" style="background:#e6ebf1;font-weight:bold">Seguridad</td></tr>
-    <tr><td><code>/code-review-security</code></td><td>Int. 3 (Codex)</td><td>Audita código fuente en busca de vulnerabilidades y malas prácticas según clases OWASP (inyección, autenticación, criptografía, manejo de datos). Sirve para diffs de PR o módulos concretos.</td></tr>
-    <tr><td><code>/api-security-review</code></td><td>Int. 3 (Codex)</td><td>Audita APIs contra el OWASP API Security Top 10 (2023): autenticación, autorización, validación y exposición de información.</td></tr>
-    <tr><td><code>/secrets-scan</code></td><td>Int. 3 (Codex)</td><td>Busca contraseñas, tokens, claves API y secretos expuestos en código y repositorio.</td></tr>
-    <tr><td><code>/sca-audit</code></td><td>Int. 3 (Codex)</td><td>Evalúa dependencias: vulnerabilidades conocidas, riesgos de cadena de suministro y componentes desactualizados.</td></tr>
-    <tr><td><code>/mcp-server-review</code></td><td>Int. 3 (Codex)</td><td>Audita servidores MCP (configuración, herramientas, permisos, autenticación, exposición de datos). Usar <b>antes</b> de añadir un MCP nuevo a <code>.mcp.json</code>.</td></tr>
-    <tr><td><code>/agent-security-hardening</code></td><td>Int. 3 (Codex)</td><td>Hardening de frameworks de agentes de IA que procesan contenido no confiable, invocan herramientas o manejan credenciales. Solo si el producto incluye agentes de IA.</td></tr>
-    <tr><td colspan="3" style="background:#e6ebf1;font-weight:bold">Desarrollo</td></tr>
-    <tr><td><code>/backend-patterns</code></td><td>Int. 1 (AGY)</td><td>Patrones de arquitectura backend, diseño de APIs y optimización de base de datos para Node.js, Express y rutas API de Next.js.</td></tr>
-    <tr><td><code>/frontend-patterns</code></td><td>Int. 1 (AGY)</td><td>Patrones de React y Next.js: componentes, manejo de estado, rendimiento y buenas prácticas de UI.</td></tr>
-    <tr><td><code>/frontend-a11y</code></td><td>Int. 1 (AGY) + Int. 3</td><td>Accesibilidad en React/Next.js: HTML semántico, ARIA, etiquetas de formularios, navegación por teclado y gestión del foco. Complementa <code>visual-qa-review</code>.</td></tr>
-    <tr><td><code>/modern-python</code></td><td>Int. 1 (AGY)</td><td>Configura y mantiene proyectos Python modernos: tipado, linting, dependencias, empaquetado y pruebas. Solo si el stack elegido es Python.</td></tr>
-    <tr><td colspan="3" style="background:#e6ebf1;font-weight:bold">Testing y corrección</td></tr>
-    <tr><td><code>/bug-fix-validation</code></td><td>Int. 1 (AGY)</td><td>Reproduce, corrige y verifica un bug concreto con la corrección mínima, evidencia y prueba de regresión. Ideal para tickets <code>fix/*</code>.</td></tr>
-    <tr><td><code>/property-based-testing</code></td><td>Int. 1 (AGY) / Int. 3</td><td>Diseña pruebas basadas en propiedades e invariantes (Python, JS/TS, Rust) cuando una regla debe cumplirse para un dominio amplio de entradas.</td></tr>
-    <tr><td><code>/ai-regression-testing</code></td><td>Int. 3 (Codex)</td><td>Estrategias de regresión para código asistido por IA; detecta los puntos ciegos cuando el mismo modelo escribe y revisa un cambio.</td></tr>
-    <tr><td colspan="3" style="background:#e6ebf1;font-weight:bold">Orquestación y perfiles</td></tr>
-    <tr><td><code>/orchestration-router</code></td><td>Int. 1 / Int. 4 (Claude)</td><td>Clasifica una tarea de ingeniería, decide delegación a especialistas y la conduce por planificación, implementación y revisión. No usar para preguntas simples.</td></tr>
-    <tr><td><code>/platform-core</code></td><td>Int. 1 / Int. 4 (Claude)</td><td>Reglas compartidas de los orquestadores: permisos, evaluación de evidencia, delegación e integración de resultados. Incluye las 6 políticas centrales en <code>references/core/</code>.</td></tr>
-    <tr><td><code>/hackathon-mvp</code></td><td>Int. 1 (Claude)</td><td>Convierte el reto, la rúbrica o la especificación en un MVP viable y en un plan de entrega. Encaja con la fase de producto, junto a <code>/grill-me</code>.</td></tr>
-    <tr><td><code>/hackathon-profile</code></td><td>Int. 1 (Claude)</td><td>Perfil operativo de competencia: alineación con la rúbrica, planificación del MVP, integración, pruebas y demo.</td></tr>
-    <tr><td><code>/personal-profile</code></td><td>— (uso personal)</td><td>Perfil de aprendizaje y proyectos personales. No aplica al proyecto; se incluye porque forma parte del paquete.</td></tr>
-  </tbody>
-</table>
-
-<h3>4.3 Las 6 políticas centrales</h3>
+<h3>4.2 Las 6 políticas centrales</h3>
 <p>Documentos de gobernanza en <code>tools/agent-platform/plugin/core/</code>. Son políticas operativas (no controles técnicos automáticos) que refuerzan las reglas de <code>AGENTS.md</code>:</p>
 <table>
   <thead><tr><th style="width:28%">Política</th><th>De qué es autoridad</th></tr></thead>
@@ -160,7 +180,7 @@
   </tbody>
 </table>
 
-<h3>4.4 Los 7 workflows de hackatón (ICM)</h3>
+<h3>4.3 Los 7 workflows de hackatón (ICM)</h3>
 <p>En <code>tools/agent-platform/factory-source/workflows/hackathon/</code>: un contrato general (<code>CONTEXT.md</code>) y 6 etapas, cada una ligada a un gate de verificación.</p>
 <table>
   <thead><tr><th style="width:26%">Etapa</th><th style="width:20%">Gate</th><th style="width:24%">Responsable (agente)</th><th>Equivalente en nuestro flujo</th></tr></thead>
@@ -175,7 +195,7 @@
 </table>
 <div class="callout warn"><b>Regla de convivencia (recomendada):</b> el flujo oficial del equipo sigue siendo el de las secciones 6 y 7 (<code>docs/plans/</code>, tickets <code>READY</code>, PR + veredicto de Codex). Los workflows ICM se usan como <b>guía de gates y checklists</b>, no como un segundo sistema de tickets. Si se activan, escriben en <code>.icm/run/&lt;run-id&gt;/</code>; antes de usarlos el equipo debe decidir por ADR si esa carpeta se versiona o se añade a <code>.gitignore</code>.</div>
 
-<h3>4.5 Instalación en AGY (Int. 1, una vez por laptop)</h3>
+<h3>4.4 Instalación en AGY (Int. 1, una vez por laptop)</h3>
 <p>Requisito: Antigravity CLI disponible como <code>agy</code>. El instalador valida el plugin, se detiene si ya existe una instalación y pide confirmación antes de instalar.</p>
 <pre>git pull origin main
 cd tools/agent-platform
@@ -191,7 +211,7 @@ python3 installers/verify.py        # verificación opcional del paquete</pre>
   <thead><tr><th style="width:21%">Integrante / Agente</th><th>filesystem</th><th>github</th><th>context7</th><th>playwright</th><th style="width:30%">Nota técnica</th></tr></thead>
   <tbody>
     <tr><td>Int. 1 — Claude Code</td><td>No</td><td>Sí</td><td>No</td><td>Sí</td><td>Trae lectura de archivos nativa.</td></tr>
-    <tr><td>Int. 1 — AGY</td><td>Sí</td><td>Sí</td><td>No</td><td>No</td><td>Solo lee tickets y abre PRs. Además carga el plugin Agent Platform (sección 4.5).</td></tr>
+    <tr><td>Int. 1 — AGY</td><td>Sí</td><td>Sí</td><td>No</td><td>No</td><td>Solo lee tickets y abre PRs. Además carga el plugin Agent Platform (sección 4.4).</td></tr>
     <tr><td>Int. 2 — Grok</td><td>Sí</td><td>No</td><td>Sí</td><td>No</td><td>Context7 consulta docs al día.</td></tr>
     <tr><td>Int. 3 — Codex</td><td>Sí</td><td>Sí</td><td>No</td><td>Sí</td><td>Requiere Chromium instalado.</td></tr>
     <tr><td>Int. 4 — Open Claude</td><td>Sí</td><td>Sí</td><td>No</td><td>No</td><td>Gestiona ADRs, inbox y PRs.</td></tr>
@@ -259,7 +279,7 @@ python3 installers/verify.py        # verificación opcional del paquete</pre>
 <pre>git clone https://github.com/romerodeveloper7701-eng/decka_team_UWU.git
 cd decka_team_UWU
 cp .env.example .env</pre>
-<p>En <code>.env</code> se pega un Personal Access Token (Classic) de GitHub con permiso <code>repo</code> y expiración corta (7 o 30 días, revocable al terminar el proyecto). El Integrante 3 además instala Chromium con <code>npx playwright install chromium</code>. El Integrante 1 instala el plugin Agent Platform en AGY siguiendo la sección 4.5.</p>
+<p>En <code>.env</code> se pega un Personal Access Token (Classic) de GitHub con permiso <code>repo</code> y expiración corta (7 o 30 días, revocable al terminar el proyecto). El Integrante 3 además instala Chromium con <code>npx playwright install chromium</code>. El Integrante 1 instala el plugin Agent Platform en AGY siguiendo la sección 4.4.</p>
 <table>
   <thead><tr><th style="width:19%">Integrante / Agente</th><th style="width:38%">Prueba en seco (Smoke Test)</th><th>Resultado esperado para aprobar</th></tr></thead>
   <tbody>
