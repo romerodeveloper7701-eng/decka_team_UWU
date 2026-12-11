@@ -1,0 +1,16 @@
+# Plantilla para .icm/run/<run-id>/run-manifest.yaml
+run_id: "<YYYYMMDD-slug>"
+profile: "hackathon"
+created_at: "<YYYY-MM-DDTHH:MM:SSZ>"
+target_git_rev: "<git-rev-parse-HEAD>"
+active_stage: "01_intake"
+status: "planned"
+# Rutas relativas desde .icm/run/<run-id>/run-manifest.yaml hacia la Factory hermana:
+factory_ref: "../../../../agent-platform-integration/01-integracion/Agent-Platform-Unified/factory-source/workflows/hackathon/CONTEXT.md"
+plugin_ref: "agent-platform@0.4.0"
+policy_refs:
+  task_contracts: "../../../../agent-platform-integration/01-integracion/Agent-Platform-Unified/factory-source/core/task-contracts.md"
+  verification_gates: "../../../../agent-platform-integration/01-integracion/Agent-Platform-Unified/factory-source/core/verification-gates.md"
+  security_boundaries: "../../../../agent-platform-integration/01-integracion/Agent-Platform-Unified/factory-source/core/security-boundaries.md"
+  orchestration_policy: "../../../../agent-platform-integration/01-integracion/Agent-Platform-Unified/factory-source/core/orchestration-policy.md"
+notes: "Factory != Product. No copiar core/, agents/ ni skills/ en el repositorio producto."
