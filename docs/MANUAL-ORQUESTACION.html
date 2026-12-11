@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual de Orquestación Unificada — hacka + Agent Platform 0.4.0 + Deska</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm 17mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, "Liberation Sans", Helvetica, sans-serif; font-size: 10.2pt; line-height: 1.5; color: #24292f; margin: 0; }
+  .eyebrow { color: #0b62c4; font-weight: bold; font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 4px; }
+  h1 { font-size: 20pt; margin: 0 0 6px; color: #1f2328; line-height: 1.2; }
+  .subtitle { color: #57606a; margin: 0 0 8px; }
+  .meta { font-size: 9pt; border-bottom: 2px solid #1f2328; padding-bottom: 8px; margin-bottom: 14px; }
+  .meta b { color: #1f2328; }
+  h2 { font-size: 13.5pt; margin: 20px 0 8px; padding-bottom: 5px; border-bottom: 1px solid #d0d7de; color: #1f2328; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 6px; color: #1f2328; break-after: avoid; }
+  p { margin: 6px 0 8px; }
+  ul, ol { margin: 6px 0 10px; padding-left: 20px; }
+  li { margin: 3px 0; }
+  code { font-family: "Liberation Mono", "DejaVu Sans Mono", monospace; font-size: 8.5pt; background: #eff1f3; border: 1px solid #d8dee4; border-radius: 4px; padding: 1px 4px; }
+  pre { font-family: "Liberation Mono", monospace; font-size: 8.6pt; background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 10px 12px; margin: 8px 0 10px; white-space: pre-wrap; break-inside: avoid; }
+  .callout { background: #eef5fd; border-left: 4px solid #0b62c4; padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+  .callout.new { background: #edf8f0; border-left-color: #1a7f37; }
+  .callout.warn { background: #fff8e6; border-left: 4px solid #bf8700; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9pt; }
+  thead { display: table-header-group; }
+  th { background: #1f2328; color: #fff; text-align: left; padding: 6px 8px; font-weight: bold; }
+  td { padding: 6px 8px; border-bottom: 1px solid #d0d7de; vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #f6f8fa; }
+  td code { font-size: 8.1pt; }
+  .tag-new { display: inline-block; background: #1a7f37; color: #fff; font-size: 7.4pt; font-weight: bold; border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; letter-spacing: .04em; }
+  .small { font-size: 8.8pt; color: #57606a; }
+</style>
+</head>
+<body>
+
+<p class="eyebrow">Manual operativo y arquitectura unificada del equipo</p>
+<h1>Orquestación Unificada — <code>hacka</code> + Agent Platform <code>0.4.0</code> + Deska</h1>
+<p class="subtitle">Arquitectura de tres capas (<code>Factory != Product</code>), 6 agentes, 24 skills autocontenidas, 6 políticas <code>core/</code>, pipeline ICM (Gates A–E) y asignación manual de sesiones en Deska.</p>
+<div class="meta"><b>Repositorio:</b> <code>romerodeveloper7701-eng/decka_team_UWU</code> (<code>hacka</code>) &nbsp;|&nbsp; <b>Rama protegida:</b> <code>main</code> &nbsp;|&nbsp; <b>Factory:</b> <code>Agent-Platform-Unified 0.4.0</code> &nbsp;|&nbsp; <b>Versión del manual:</b> 3.0 (11 dic 2026)</div>
+
+<div class="callout new"><b>Unificación completada (v3.0):</b> se consolidó <code>hacka</code> con <b>Agent Platform Unified <code>0.4.0</code></b> y el flujo en <b>Deska</b>. Las 6 skills metodológicas del equipo quedaron absorbidas dentro del catálogo único de <b>24 skills autocontenidas</b>, se eliminaron los wrappers delgados, el archivo MCP inseguro heredado y la exención del veto para <code>docs/</code>, y se adoptó <code>core/task-contracts.md</code> como único contrato canónico.</div>
+
+<h2>1. Tres piezas que no se deben confundir</h2>
+<ul>
+  <li><b>1. Deska:</b> entorno donde el equipo coordina el repositorio del producto y abre sesiones estructuradas con coding agents (Claude Code, Antigravity <code>agy</code>, Codex). No convierte automáticamente definiciones de un proveedor en otro.</li>
+  <li><b>2. Agent Platform Unified <code>0.4.0</code> (Factory):</b> fuente canónica inmutable en <code>../agent-platform-integration/01-integracion/Agent-Platform-Unified/</code> (6 agentes, 24 skills, 6 políticas <code>core/</code> y 7 workflows ICM). <b>Nunca se duplica dentro del repositorio producto.</b></li>
+  <li><b>3. <code>hacka</code> (Product):</b> repositorio del producto. Aloja el código fuente, documentación de producto/diseño/ADRs y las corridas operativas bajo <code>.icm/run/&lt;run-id&gt;/</code>.</li>
+</ul>
+
+<h2>2. Mapa del repositorio unificado (<code>hacka</code>)</h2>
+<table>
+  <thead><tr><th style="width:28%">Archivo o carpeta</th><th style="width:18%">Dueño</th><th>Propósito en la orquestación unificada</th></tr></thead>
+  <tbody>
+    <tr><td><code>AGENTS.md</code> y <code>CLAUDE.md</code></td><td>Todo el equipo</td><td>Constitución única (<code>CLAUDE.md</code> es enlace simbólico a <code>AGENTS.md</code>). Enlaza con <code>Agent-Platform-Unified 0.4.0</code> y fija reglas fail-closed.</td></tr>
+    <tr><td><code>.icm/README.md</code> y <code>.icm/run/&lt;run-id&gt;/</code></td><td>Orquestador / Equipo</td><td>Pipeline ICM en 6 etapas (<code>01_intake</code>..<code>06_deliver</code>) y <code>run-manifest.yaml</code> basado en <code>.icm/run-manifest.template.yaml</code>.</td></tr>
+    <tr><td><code>docs/inbox/</code></td><td>Todos / Intake</td><td>Material crudo inicial (dato no confiable, cero secretos) antes de <code>grill-me</code> y <code>01_intake/raw-inbox/</code>.</td></tr>
+    <tr><td><code>docs/producto.md</code></td><td>Orquestador</td><td>Resumen del MVP sincronizado con <code>01_intake/mission-brief.md</code> y <code>02_plan/mvp-spec.md</code>.</td></tr>
+    <tr><td><code>docs/adr/</code></td><td>Orquestador / PM</td><td>Decisiones técnicas (<code>0000-template.md</code>) usando la skill <code>adr-writer</code>.</td></tr>
+    <tr><td><code>docs/references/</code> y <code>REQUESTS.md</code></td><td>Investigador / Orquestador</td><td>Briefs acotados (<code>&lt;= 60</code> líneas) bajo la skill <code>research-brief</code>, distinguiendo hechos de puntos no verificados.</td></tr>
+    <tr><td><code>docs/design/</code> y <code>docs/artifacts/</code></td><td>Orquestador / Diseño</td><td><code>tokens.json</code>, <code>flows.md</code> (4 estados), <code>components.md</code>, prototipos <code>ui-preview/</code> y contratos <code>specs/</code> (solo si el producto tiene UI).</td></tr>
+    <tr><td><code>docs/plans/TASK-TEMPLATE.md</code></td><td>Orquestador</td><td>Plantilla canónica alineada con <code>core/task-contracts.md</code> (estados <code>planned</code>, <code>ready</code>, <code>in_progress</code>, <code>blocked</code>, <code>ready_for_review</code>, <code>changes_requested</code>, <code>accepted</code>, <code>cancelled</code>).</td></tr>
+    <tr><td><code>.github/PULL_REQUEST_TEMPLATE.md</code></td><td>Implementador y Revisor</td><td>Handoff Gate C -&gt; Gate D con verificación empírica de <code>write_set</code> y tabla de evidencia de 6 campos.</td></tr>
+    <tr><td><code>scripts/verify_orchestration.py</code></td><td>Todo el equipo</td><td>Verificador estático fail-closed de la unificación en <code>hacka</code> (enlaces, estados canónicos, cero residuos inseguros).</td></tr>
+    <tr><td><code>.env.example</code> y <code>.env</code></td><td>Local por máquina</td><td>Plantilla versionada / secreto local ignorado por Git (<code>git check-ignore .env</code>). Nunca se lee ni imprime en logs.</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Catálogo unificado de Agent Platform <code>0.4.0</code> (6 agentes y 24 skills)</h2>
+<p>Las skills ya no viven duplicadas como archivos sueltos ni wrappers de cinco líneas en <code>hacka</code>; todas residen autocontenidas en <code>Agent-Platform-Unified/factory-source/skills/</code> y en el plugin <code>0.4.0</code> de <code>agy</code>.</p>
+
+<h3>3.1 Los 6 agentes internos</h3>
+<table>
+  <thead><tr><th style="width:26%">Agente</th><th style="width:18%">Rol contractual</th><th>Responsabilidad</th></tr></thead>
+  <tbody>
+    <tr><td><code>hackathon-orchestrator</code></td><td><code>orchestrator</code></td><td>Dueño de Gate A/B, integración secuencial y aceptación final (<code>ready_for_review -&gt; accepted</code>).</td></tr>
+    <tr><td><code>personal-orchestrator</code></td><td><code>orchestrator</code></td><td>Coordinador para proyectos personales (<code>T0</code>–<code>T3</code>) fuera del flujo de hackatón.</td></tr>
+    <tr><td><code>software-engineer</code></td><td><code>implementer</code></td><td>Ejecuta slices <code>ready</code> dentro de su <code>write_set</code>, corre tests reales y entrega handoff. Nunca autoacepta.</td></tr>
+    <tr><td><code>independent-validator</code></td><td><code>reviewer</code> (<code>write_set: []</code>)</td><td>Revisión funcional, de contrato, <code>write_set</code>, frescura de evidencia y Walk Test Gate D/E en contexto fresco.</td></tr>
+    <tr><td><code>security-analyst</code></td><td><code>reviewer</code> (<code>write_set: []</code>)</td><td>Revisión obligatoria ante cualquier disparador de seguridad en Gate D (<code>verification-gates.md</code>).</td></tr>
+    <tr><td><code>technical-teacher-v2</code></td><td>Especialista</td><td>Mentoría técnica e instructiva independiente cuando el equipo necesita dominar una tecnología.</td></tr>
+  </tbody>
+</table>
+
+<h3>3.2 Las 24 skills autocontenidas</h3>
+<table>
+  <thead><tr><th style="width:24%">Grupo</th><th>Skills incluidas</th></tr></thead>
+  <tbody>
+    <tr><td><b>Plataforma y hackatón (5)</b></td><td><code>platform-core</code>, <code>orchestration-router</code>, <code>hackathon-profile</code>, <code>hackathon-mvp</code>, <code>personal-profile</code></td></tr>
+    <tr><td><b>Descubrimiento, arquitectura y UI (6)</b></td><td><code>grill-me</code>, <code>research-brief</code>, <code>adr-writer</code>, <code>design-system-builder</code>, <code>ui-prototype-artifact</code>, <code>visual-qa-review</code></td></tr>
+    <tr><td><b>Ingeniería y testing (7)</b></td><td><code>backend-patterns</code>, <code>frontend-patterns</code>, <code>frontend-a11y</code>, <code>modern-python</code>, <code>bug-fix-validation</code>, <code>property-based-testing</code>, <code>ai-regression-testing</code></td></tr>
+    <tr><td><b>Seguridad defensiva (6)</b></td><td><code>code-review-security</code>, <code>api-security-review</code>, <code>secrets-scan</code>, <code>sca-audit</code>, <code>mcp-server-review</code>, <code>agent-security-hardening</code></td></tr>
+  </tbody>
+</table>
+
+<h2>4. Pipeline ICM y Gates A–E</h2>
+<table>
+  <thead><tr><th style="width:24%">Etapa ICM</th><th style="width:18%">Gate</th><th style="width:22%">Responsable</th><th>Artefactos clave en <code>.icm/run/&lt;run-id&gt;/</code></th></tr></thead>
+  <tbody>
+    <tr><td><code>01_intake</code></td><td>Gate A — Alcance</td><td><code>hackathon-orchestrator</code></td><td><code>mission-brief.md</code>, <code>constraints-and-rules.md</code>, <code>raw-inbox/</code> (no confiable)</td></tr>
+    <tr><td><code>02_plan</code></td><td>Gate B — Plan</td><td><code>hackathon-orchestrator</code></td><td><code>mvp-spec.md</code>, <code>rubric-matrix.md</code>, <code>interface-contract.md</code>, <code>task-plan.yaml</code>, <code>adr/</code>, <code>ui-preview/</code></td></tr>
+    <tr><td><code>03_implement</code></td><td>Gate C — Implementación</td><td><code>software-engineer</code></td><td>Código en <code>write_set</code> + <code>slice-&lt;id&gt;-handoff.md</code> con evidencia de 6 campos</td></tr>
+    <tr><td><code>04_validate</code></td><td>Gate D — Revisión</td><td><code>independent-validator</code> + <code>security-analyst</code></td><td><code>validation-report.md</code>, <code>security-review.md</code>, <code>findings-register.yaml</code></td></tr>
+    <tr><td><code>05_integrate_stabilize</code></td><td>Post-integración + Freeze</td><td>Orquestador + <code>software-engineer</code></td><td><code>integration-evidence.md</code>, <code>demo-rehearsal-log.md</code>, <code>feature-freeze-checklist.md</code></td></tr>
+    <tr><td><code>06_deliver</code></td><td>Gate E — Walk Test</td><td>Orquestador + <code>independent-validator</code></td><td><code>submission-checklist.md</code>, <code>demo-script-and-fallback.md</code>, <code>completion-report.md</code></td></tr>
+  </tbody>
+</table>
+
+<h2>5. Decisiones no negociables y seguridad</h2>
+<div class="callout warn"><b>Reglas fail-closed heredadas de la auditoría 0.4.0:</b> ninguna optimización de velocidad puede saltarse estas restricciones.</div>
+<ul>
+  <li><b>Sin delegación automática cross-provider:</b> Claude Code, <code>agy</code>/Gemini, Codex y Grok se coordinan manualmente en Deska mediante contratos y artefactos verificables.</li>
+  <li><b>Sin exenciones de Gate D:</b> documentación (<code>docs/</code>), configuración y prototipos HTML/JS pasan por revisión cuando estén en alcance o activen triggers de seguridad. Todo hallazgo <code>Critical</code> o <code>High</code> bloquea <code>accepted</code>.</li>
+  <li><b>Evidencia obligatoria de 6 campos:</b> <code>command</code>, <code>result</code>, <code>exit_code</code>, <code>covered_scope</code>, <code>classification</code> (<code>executed-real</code> / <code>simulated-mocked</code> / <code>unexecuted</code>) y <code>freshness_anchor</code> (UTC + <code>git_rev</code> / digest tras la última edición).</li>
+  <li><b>Cero configuraciones MCP inseguras:</b> la configuración heredada con ejecución <code>npx</code> sin versión fijada, paquetes sin pin de versión y filesystem sobre <code>"."</code> fue eliminada. Cualquier MCP futuro requiere revisión previa con <code>mcp-server-review</code> y aprobación humana.</li>
+  <li><b>Riesgo <code>ARCH-MP-01</code>:</b> no importar adaptadores entre proveedores confiando solo en <code>agy plugin validate --strict</code>; todo adaptador futuro requiere un validador estático fail-closed propio.</li>
+  <li><b>Sin acciones externas automáticas:</b> <code>git push</code>, despliegues o publicaciones requieren autorización humana explícita.</li>
+</ul>
+
+<h2>6. Verificación rápida en terminal</h2>
+<pre>git pull --ff-only
+git check-ignore .env
+python3 scripts/verify_orchestration.py
+python3 ../agent-platform-integration/01-integracion/Agent-Platform-Unified/installers/verify.py
+python3 ../agent-platform-integration/01-integracion/Agent-Platform-Unified/factory-source/scripts/validate_icm.py</pre>
+<p class="small">Para activar el plugin <code>0.4.0</code> en Antigravity (<code>agy</code>) si aún no está instalado en tu máquina: ejecuta <code>./installers/install.sh</code> desde <code>Agent-Platform-Unified/</code> y verifica con <code>agy plugin list</code>.</p>
+
+</body>
+</html>
