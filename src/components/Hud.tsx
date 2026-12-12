@@ -6,11 +6,12 @@ interface HudProps {
   timeOfDay: TimeOfDay
   onTimeChange: (time: TimeOfDay) => void
   onConnect: () => void
+  onLink: () => void
   connectedTasks: number
   engine: WorldEngine | null
 }
 
-export default function Hud({ mode, timeOfDay, onTimeChange, onConnect, connectedTasks, engine }: HudProps) {
+export default function Hud({ mode, timeOfDay, onTimeChange, onConnect, onLink, connectedTasks, engine }: HudProps) {
   const [fps, setFps] = useState(0)
   useEffect(() => {
     const update = () => setFps(engine?.getState().fps ?? 0)
@@ -23,7 +24,7 @@ export default function Hud({ mode, timeOfDay, onTimeChange, onConnect, connecte
     <header className="hud">
       <div className="brand-block">
         <div className="brand-emblem" aria-hidden="true">✳</div>
-        <div><h1>ASCII Agent Realm</h1><p>Un ecosistema arcano de agentes</p></div>
+        <div><h1>ASCII Agent Realm</h1><p>Tus agentes de IA, en un solo mapa</p></div>
       </div>
       <div className="hud-tools">
         <a className="back-home" href="#/" aria-label="Volver a la portada">Volver a la portada</a>
@@ -36,7 +37,8 @@ export default function Hud({ mode, timeOfDay, onTimeChange, onConnect, connecte
           <button className="button button-quiet time-button" onClick={() => onTimeChange(timeOfDay === 'day' ? 'night' : 'day')}>
             <span aria-hidden="true">{timeOfDay === 'day' ? '☾' : '☼'}</span> {timeOfDay === 'day' ? 'Noche' : 'Día'}
           </button>
-          <button className="button button-accent connect-button" onClick={onConnect}><span aria-hidden="true">⌘</span> Conectar modelos</button>
+          <button className="button button-quiet" onClick={onConnect}><span aria-hidden="true">⌘</span> Modelos</button>
+          <button className="button button-accent connect-button" onClick={onLink}>Vincular MCP Deska</button>
         </div>
       </div>
       <div className="touch-spell-wrap">

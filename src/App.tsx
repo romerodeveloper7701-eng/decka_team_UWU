@@ -6,6 +6,7 @@ import { ROLE_IDS } from './roles'
 import CanvasStage from './components/CanvasStage'
 import Hud from './components/Hud'
 import ConnectModal from './components/ConnectModal'
+import LinkModal from './components/LinkModal'
 import CommandBar from './components/CommandBar'
 import OutputPanel from './components/OutputPanel'
 import './styles.css'
@@ -35,6 +36,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   })()
   const [settings, setSettings] = useState<PersistedSettings | null>(null)
   const [apiKey, setApiKey] = useState('')
+  const [linkOpen, setLinkOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(() => {
     if (queryPrompt) return false
     try { return sessionStorage.getItem('ascii-agent-realm:connected') !== 'yes' } catch { return true }
@@ -202,11 +204,12 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   if (!settings) return <main className="app-shell app-loading"><span className="loading-sigil">✳</span><span>Invocando el reino…</span></main>
 
   return <main className="app-shell">
-    <Hud mode={settings.mode} timeOfDay={settings.timeOfDay} onTimeChange={setTime} onConnect={() => setModalOpen(true)} connectedTasks={connectedTasks} engine={engine} />
+    <Hud mode={settings.mode} timeOfDay={settings.timeOfDay} onTimeChange={setTime} onConnect={() => setModalOpen(true)} onLink={() => setLinkOpen(true)} connectedTasks={connectedTasks} engine={engine} />
     <div className="realm-layout">
       <section className="world-column"><CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} /><CommandBar onLaunch={launch} onStop={stop} running={running} disabled={!settings.roles.some((role) => role.active)} initialPrompt={queryPrompt} /></section>
       <OutputPanel statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} running={running} />
     </div>
+    {linkOpen && <LinkModal bridge={bridge} onClose={() => setLinkOpen(false)} />}
     {modalOpen && <ConnectModal settings={settings} apiKey={apiKey} onApiKeyChange={changeApiKey} onSettingsChange={changeSettings} onClose={closeModal} />}
   </main>
 }

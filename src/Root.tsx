@@ -24,7 +24,7 @@ export default function Root({ bridge }: { bridge: DeskaBridge }) {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  if (!connector && !realm) return <Landing />
+  if (!connector && !realm) return <Landing bridge={bridge} />
   return (
     <Suspense fallback={connector ? null : <p role="status" style={{ padding: 24 }}>Invocando el reino…</p>}>
       <App bridge={bridge} />

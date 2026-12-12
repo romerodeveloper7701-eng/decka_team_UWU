@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { defaultSettings, runDemoPreview } from '../adapters'
-import type { AgentStatus, ProviderId, RoleId, RunEvent } from '../contracts'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from 'react'
+import { runDemoPreview } from '../adapters'
+import LinkModal, { AGENTS, logoUrl } from '../components/LinkModal'
+import type { AgentStatus, DeskaBridge, RoleId, RunEvent } from '../contracts'
 import { ROLES, roleById } from '../roles'
 import { AsciiImageCanvas, AsciiIntroCanvas } from './ascii/react'
 import { BANNER_STACK, BANNER_WIDE } from './banner'
@@ -10,8 +11,6 @@ import './landing.css'
 
 const EXAMPLE = 'Diseña una app de reservas para un coworking con pagos'
 const KING: RoleId = 'hackathon-orchestrator'
-const PROVIDERS: Record<ProviderId, string> = { claude: 'Claude', gpt: 'GPT', gemini: 'Gemini', llama: 'Llama local', 'deska-agent': 'Deska Agent' }
-const SUGGESTED = Object.fromEntries(defaultSettings().roles.map((r) => [r.role, PROVIDERS[r.provider]])) as Record<RoleId, string>
 const STATUS: Record<AgentStatus, string> = { idle: 'en espera', thinking: 'pensando', casting: 'escribiendo', done: 'listo', error: 'falló' }
 const PROGRESS: Record<AgentStatus, number> = { idle: 0, thinking: 0.3, casting: 0.65, done: 1, error: 1 }
 const INTRO = {
@@ -19,40 +18,36 @@ const INTRO = {
   handRight: asset('landing/intro/hand-right.webp'),
   king: asset('landing/intro/king.webp'),
 }
+const clamp = (v: number) => Math.min(1, Math.max(0, v))
+const name = (role: RoleId) => roleById(role).persona.name
 
-interface Run {
-  mission: string
-  outputs: Partial<Record<RoleId, string>>
-  statuses: Partial<Record<RoleId, AgentStatus>>
-  decree: string
-}
-const emptyRun = (mission = ''): Run => ({ mission, outputs: {}, statuses: {}, decree: '' })
+type AgentId = typeof AGENTS[number]['id']
+type OpenLink = (agent?: AgentId) => void
 
-function apply(run: Run, event: RunEvent) {
-  if (event.type === 'status') run.statuses[event.role] = event.status
-  else if (event.type === 'chunk') run.outputs[event.role] = (run.outputs[event.role] ?? '') + event.text
-  else if (event.type === 'done') { run.statuses[event.role] = 'done'; run.outputs[event.role] = event.output }
-  else if (event.type === 'error') { run.statuses[event.role] = 'error'; run.outputs[event.role] = event.message }
-  else if (event.type === 'synthesis') run.decree = event.text
-}
+/* ───────────────────────── hero: el lienzo queda fijo y la página pasa por encima ───────────────────────── */
 
-/* ───────────────────────── hero ───────────────────────── */
+const BOOT = [
+  { at: 0.06, text: 'conectando agentes al MCP de Deska', ok: true },
+  { at: 0.3, text: 'repartiendo roles: rey, arquera, erudito…', ok: true },
+  { at: 0.54, text: 'abriendo el mapa en tiempo real', ok: true },
+  { at: 0.78, text: 'tu equipo está listo. baja ↓', ok: false },
+]
 
-function Hero() {
-  const reduced = useReducedMotion()
-  const section = useRef<HTMLElement>(null)
-  const [progress, setProgress] = useState(0)
-
+function useScrollStage(hero: RefObject<HTMLElement | null>, reduced: boolean) {
+  const [state, setState] = useState({ progress: reduced ? 1 : 0, fade: 0 })
   useEffect(() => {
-    if (reduced) return
+    if (reduced) { setState({ progress: 1, fade: 1 }); return }
     let frame = 0
     const measure = () => {
       frame = 0
-      const el = section.current
+      const el = hero.current
       if (!el) return
       const rect = el.getBoundingClientRect()
       const travel = rect.height - window.innerHeight
-      setProgress(travel > 0 ? Math.min(1, Math.max(0, -rect.top / travel)) : 1)
+      const progress = travel > 0 ? clamp(-rect.top / travel) : 1
+      // Al terminar el intro el lienzo no se corta: se atenúa durante una pantalla más.
+      const fade = clamp((-rect.top - travel) / (window.innerHeight * 0.9))
+      setState((s) => (Math.abs(s.progress - progress) < 0.001 && Math.abs(s.fade - fade) < 0.001 ? s : { progress, fade }))
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure) }
     measure()
@@ -63,77 +58,223 @@ function Hero() {
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
-  }, [reduced])
+  }, [hero, reduced])
+  return state
+}
 
-  const pct = Math.round((reduced ? 1 : progress) * 100)
+function Hero({ onLink }: { onLink: OpenLink }) {
+  const reduced = useReducedMotion()
+  const section = useRef<HTMLElement>(null)
+  const { progress, fade } = useScrollStage(section, reduced)
+
   return (
-    <section ref={section} className={reduced ? 'hero hero--still' : 'hero'} aria-labelledby="title">
-      <div className="hero-stage">
-        <div className="hero-canvas">
-          <AsciiIntroCanvas
-            progress={reduced ? 1 : progress}
-            images={INTRO}
-            palette={PALETTE}
-            reducedMotion={reduced}
-            label="Animación ASCII: dos manos se acercan, salta una chispa y los caracteres forman al Rey de la corte."
-          />
-        </div>
-        <h1 id="title" className="banner">
-          <span className="sr">ASCII Agent Realm</span>
-          <span className="banner-wide" aria-hidden="true">{BANNER_WIDE}</span>
-          <span className="banner-stack" aria-hidden="true">{BANNER_STACK}</span>
-        </h1>
-        <p className="hero-line">
-          <span className="dim">&gt;</span> tu misión. seis agentes. un decreto.<Cursor />
-        </p>
-        <p className="hero-sub">Escribe una idea y seis agentes de IA la trabajan en paralelo. El Rey junta todo en un plan final.</p>
-        <div className="hero-actions">
-          <a className="btn btn--accent" href="#/realm">[ ENTRAR AL REINO ]</a>
-          <a className="btn" href="#demo">[ probar aquí ↓ ]</a>
-        </div>
-        {!reduced && (
-          <p className="hero-scroll" aria-hidden="true">
-            scroll <Meter value={progress} width={16} label="intro" /> {String(pct).padStart(3, ' ')}%
-          </p>
-        )}
+    <>
+      <div className="stage" style={{ opacity: 1 - fade * 0.84 }}>
+        <AsciiIntroCanvas
+          progress={progress}
+          images={INTRO}
+          palette={PALETTE}
+          reducedMotion={reduced}
+          label="Animación ASCII: dos manos se acercan, salta una chispa y los caracteres forman al Rey, líder de tus agentes."
+        />
       </div>
-    </section>
+      <section ref={section} className={reduced ? 'hero hero--still' : 'hero'} aria-labelledby="title">
+        <div className="hero-sticky">
+          <div className="hero-top">
+            <span className="banner-wide" aria-hidden="true">{BANNER_WIDE}</span>
+            <span className="banner-stack" aria-hidden="true">{BANNER_STACK}</span>
+          </div>
+          <div className="hero-copy">
+            <h1 id="title">Tus agentes de IA, en un solo mapa</h1>
+            <p className="hero-sub">
+              Conecta Claude Code, Codex o Gemini al MCP de Deska y mira en tiempo real cómo se reparten el trabajo, cada uno con su rol.
+            </p>
+            <div className="hero-actions">
+              <button type="button" className="btn btn--accent" onClick={() => onLink()}>[ VINCULAR MCP DESKA ]</button>
+              <a className="btn" href="#/realm">[ abrir el mapa → ]</a>
+            </div>
+            <ol className="boot" aria-label="Cómo funciona">
+              {BOOT.map((line, i) => {
+                const local = reduced ? 1 : clamp((progress - line.at) / 0.16)
+                const shown = Math.round(line.text.length * local)
+                const last = i === BOOT.length - 1
+                return (
+                  <li key={line.text} className={local > 0 ? 'is-on' : ''}>
+                    <span className="sr">{line.text}</span>
+                    <span aria-hidden="true">
+                      <span className="accent">&gt;</span> {line.text.slice(0, shown)}
+                      {local >= 1 && line.ok && <span className="ok"> [ok]</span>}
+                      {((local > 0 && local < 1) || (last && local >= 1)) && <Cursor />}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+          {!reduced && (
+            <p className="hero-scroll" aria-hidden="true">
+              <Meter value={progress} width={20} label="intro" /> {String(Math.round(progress * 100)).padStart(3, ' ')}%
+            </p>
+          )}
+        </div>
+      </section>
+    </>
   )
 }
 
 /* ───────────────────────── cómo funciona ───────────────────────── */
 
-const STEPS = [
-  { label: '1 · MISIÓN', title: 'Escribes una idea', body: 'Una frase basta: «una app de reservas con pagos».', art: '  ┌────────┐\n  │ > idea_│\n  └────────┘' },
-  { label: '2 · LA CORTE', title: 'Seis agentes la trabajan', body: 'Cada personaje mira tu idea desde su oficio, todos a la vez.', art: '  R  A  C\n  P  E  B\n  ▲▲ ▲▲ ▲▲' },
-  { label: '3 · DECRETO', title: 'Recibes un plan', body: 'El Rey lee a los seis y te entrega una síntesis lista para construir.', art: '  ╔══════╗\n  ║ ≡≡≡≡ ║\n  ╚══════╝' },
+const FEATURES = [
+  { tag: '#1 VINCULA', title: 'Un clic por agente', body: 'Elige Claude Code, Codex, Gemini o Cursor y pega una instrucción en su tarea de Deska. Entra por el MCP, sin claves nuevas.', art: '[agente] ──mcp──► [deska]\n                    │\n                    ▼\n                 [ mapa ]' },
+  { tag: '#2 ASIGNA', title: 'Cada uno con su rol', body: 'El Rey coordina, la Arquera valida, el Erudito programa, la Paladina cuida la seguridad. Sabes quién hace qué de un vistazo.', art: '  R ─┬─ A  validar\n     ├─ E  programar\n     ├─ P  seguridad\n     └─ B  explicar' },
+  { tag: '#3 OBSERVA', title: 'Míralos hablar entre sí', body: 'El mapa muestra en vivo quién piensa, quién escribe y quién ayuda a quién. Como un MMO, pero tu equipo son agentes.', art: '  A ⇢ ⇢ ⇢ R\n  ▲       ▼\n  E ⇠ ⇠ ⇠ P\n  pensando… ▌' },
+  { tag: '#4 RECIBE', title: 'Un plan, no seis chats', body: 'El Rey lee lo que publicó cada agente y te entrega una sola síntesis lista para construir.', art: '  ╔══════════╗\n  ║ DECRETO  ║\n  ║ ≡≡≡≡≡≡≡≡ ║\n  ╚══════════╝' },
 ]
 
 function How() {
   return (
     <section id="como-funciona" className="sec" aria-labelledby="how-title">
-      <h2 id="how-title" className="h2"><span className="dim" aria-hidden="true">## </span>Cómo funciona</h2>
-      <ol className="steps">
-        {STEPS.map((s, i) => (
-          <li key={s.label} className="step">
-            <Box label={s.label} tone={i === 2 ? 'accent' : undefined}>
-              <pre className="step-art" aria-hidden="true">{s.art}</pre>
-              <h3>{s.title}</h3>
-              <p>{s.body}</p>
-            </Box>
-            {i < STEPS.length - 1 && <span className="step-arrow" aria-hidden="true">──►</span>}
-          </li>
+      <h2 id="how-title" className="h2 rv">Cómo funciona</h2>
+      <p className="lede rv">Cuatro pasos. Ningún archivo de configuración.</p>
+      <div className="features">
+        {FEATURES.map((f, i) => (
+          <article key={f.tag} className="feature rv" style={{ '--d': i } as CSSProperties}>
+            <p className="tag">{f.tag}</p>
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+            <pre className="feature-art" aria-hidden="true">{f.art}</pre>
+          </article>
         ))}
-      </ol>
+      </div>
     </section>
   )
 }
 
-/* ───────────────────────── corte + demo ───────────────────────── */
+/* ───────────────────────── vincular ───────────────────────── */
 
-function Court() {
+function Agents({ onLink }: { onLink: OpenLink }) {
+  return (
+    <section id="vincular" className="sec" aria-labelledby="link-title">
+      <h2 id="link-title" className="h2 rv">Vincula tus agentes</h2>
+      <p className="lede rv">Cada agente entra al mapa por el MCP de Deska con el rol que tú elijas.</p>
+      <ul className="agents">
+        {AGENTS.map((a, i) => {
+          const role = roleById(a.role)
+          return (
+            <li key={a.id} className="agent rv" style={{ '--d': i, '--c': role.color } as CSSProperties}>
+              <span className="agent-logo" aria-hidden="true">
+                {a.logo ? <img src={logoUrl(a.logo)} alt="" width={32} height={32} /> : '{ }'}
+              </span>
+              <h3>{a.name}</h3>
+              <p className="dim">{a.maker}</p>
+              <p className="agent-role">rol sugerido: <span>[{role.glyph}] {role.persona.name}</span></p>
+              <button type="button" className="btn btn--line" onClick={() => onLink(a.id)} aria-label={`Vincular ${a.name} al MCP de Deska`}>[ Vincular MCP Deska ]</button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/* ───────────────────────── roles ───────────────────────── */
+
+function Roles({ selected, onSelect }: { selected: RoleId; onSelect: (r: RoleId) => void }) {
+  return (
+    <section id="roles" className="sec" aria-labelledby="roles-title">
+      <h2 id="roles-title" className="h2 rv">Seis roles, como en un MMO</h2>
+      <p className="lede rv">Un personaje por oficio. Así se entiende quién hace qué sin leer logs.</p>
+      <ul className="cards">
+        {ROLES.map((r, i) => {
+          const on = r.id === selected
+          return (
+            <li key={r.id} className="rv" style={{ '--d': i } as CSSProperties}>
+              <button type="button" className={on ? 'card is-on' : 'card'} aria-pressed={on} onClick={() => onSelect(r.id)} style={{ '--c': r.color } as CSSProperties}>
+                <span className="card-top" aria-hidden="true"><span>[{r.glyph}]</span><span>{on ? '◄ en el mapa' : ''}</span></span>
+                <span className="card-name">{r.persona.name}</span>
+                <span className="card-class">{r.persona.rpgClass} · {r.persona.title}</span>
+                <span className="card-duty">{r.duty}</span>
+                <span className="card-motto">«{r.persona.motto}»</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/* ───────────────────────── mapa en vivo ───────────────────────── */
+
+const MAP = [
+  '  ^^^ ^^         bosque          ~~~~~~~~    ',
+  ' ^^^^^^^      ♣ ♣ ♣ ♣ ♣ ♣      ~~~~~~~~~~   ',
+  '    {A}        ·       ·          {C}      ',
+  '  arquera       ·     ·        cartógrafa   ',
+  '       ·  ·  ·   ╔═══════╗  ·  ·  ·         ',
+  ' {P} ·  ·  ·  ═══╣  {R}  ╠═══  ·  ·  ·  {E} ',
+  ' paladina        ╚═══════╝          erudito ',
+  '    ♣ ♣             ·                       ',
+  '   ♣ ♣ ♣     ·  ·  {B}  ·  ·     ^^^  ^^^   ',
+  '                  bardo         ^^^^^ ^^^^^ ',
+]
+const GLYPH_ROLE = Object.fromEntries(ROLES.map((r) => [r.glyph, r.id])) as Record<string, RoleId>
+
+function AsciiMap({ statuses, selected, onSelect }: { statuses: Partial<Record<RoleId, AgentStatus>>; selected: RoleId; onSelect: (r: RoleId) => void }) {
+  return (
+    <div className="map" role="group" aria-label="Mapa: elige un personaje para ver su trabajo">
+      {MAP.map((line, y) => (
+        <div key={y} className="map-line">
+          {line.split(/(\{[A-Z]\})/).map((part, x) => {
+            const m = /^\{([A-Z])\}$/.exec(part)
+            if (!m) return <span key={x} aria-hidden="true">{part}</span>
+            const id = GLYPH_ROLE[m[1]]
+            const r = roleById(id)
+            const st = statuses[id] ?? 'idle'
+            return (
+              <button
+                key={x}
+                type="button"
+                className={`map-pin is-${st}${id === selected ? ' is-sel' : ''}`}
+                style={{ '--c': r.color } as CSSProperties}
+                aria-pressed={id === selected}
+                aria-label={`${r.persona.name}: ${STATUS[st]}`}
+                onClick={() => onSelect(id)}
+              >
+                [{r.glyph}]
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+interface Run {
+  mission: string
+  outputs: Partial<Record<RoleId, string>>
+  statuses: Partial<Record<RoleId, AgentStatus>>
+  decree: string
+  feed: { id: number; text: string; role?: RoleId }[]
+}
+const emptyRun = (mission = ''): Run => ({ mission, outputs: {}, statuses: {}, decree: '', feed: [] })
+let feedId = 0
+
+function apply(run: Run, event: RunEvent) {
+  const log = (text: string, role?: RoleId) => { run.feed = [...run.feed, { id: ++feedId, text, role }].slice(-7) }
+  if (event.type === 'status') {
+    if (run.statuses[event.role] !== event.status) log(`${name(event.role)} está ${STATUS[event.status]}`, event.role)
+    run.statuses[event.role] = event.status
+  } else if (event.type === 'chunk') run.outputs[event.role] = (run.outputs[event.role] ?? '') + event.text
+  else if (event.type === 'done') { run.statuses[event.role] = 'done'; run.outputs[event.role] = event.output; log(`${name(event.role)} publicó su respuesta`, event.role) }
+  else if (event.type === 'error') { run.statuses[event.role] = 'error'; run.outputs[event.role] = event.message; log(`${name(event.role)} falló`, event.role) }
+  else if (event.type === 'spell') log(event.target ? `${name(event.role)} ⇢ ${name(event.target)}: le pasa contexto` : `${name(event.role)} comparte un hallazgo`, event.role)
+  else if (event.type === 'synthesis') { run.decree = event.text; log('El Rey dictó el plan final', KING) }
+}
+
+function Live({ selected, onSelect }: { selected: RoleId; onSelect: (r: RoleId) => void }) {
   const [prompt, setPrompt] = useState('')
-  const [selected, setSelected] = useState<RoleId>(KING)
   const [run, setRun] = useState<Run>(() => emptyRun())
   const [running, setRunning] = useState(false)
   const [announce, setAnnounce] = useState('')
@@ -152,229 +293,172 @@ function Court() {
     abort.current = controller
     if (!prompt.trim()) setPrompt(mission)
     const live = emptyRun(mission)
-    const paint = () => {
-      frame.current = 0
-      setRun({ ...live, outputs: { ...live.outputs }, statuses: { ...live.statuses } })
-    }
+    const paint = () => { frame.current = 0; setRun({ ...live, outputs: { ...live.outputs }, statuses: { ...live.statuses } }) }
     paint()
     setRunning(true)
-    setAnnounce('La corte recibió tu misión y está trabajando.')
+    setAnnounce('Tus agentes recibieron la misión.')
     try {
       await runDemoPreview(mission, controller.signal, (e) => {
         if (controller.signal.aborted) return
         apply(live, e)
-        if (e.type === 'done') setAnnounce(`${roleById(e.role).persona.name} terminó.`)
-        else if (e.type === 'error') setAnnounce(`${roleById(e.role).persona.name} no pudo responder.`)
-        else if (e.type === 'synthesis') setAnnounce('El Rey dictó el decreto.')
+        if (e.type === 'done') setAnnounce(`${name(e.role)} terminó.`)
+        else if (e.type === 'synthesis') setAnnounce('El Rey dictó el plan final.')
         if (!frame.current) frame.current = requestAnimationFrame(paint)
       })
     } catch {
-      if (!controller.signal.aborted) setAnnounce('La corte no pudo responder. Vuelve a convocarla.')
+      if (!controller.signal.aborted) setAnnounce('No hubo respuesta. Vuelve a intentarlo.')
     }
-    if (!controller.signal.aborted) {
-      cancelAnimationFrame(frame.current)
-      paint()
-      setRunning(false)
-    }
+    if (!controller.signal.aborted) { cancelAnimationFrame(frame.current); paint(); setRunning(false) }
   }, [prompt])
 
-  const stop = () => {
-    abort.current?.abort()
-    setRunning(false)
-    setAnnounce('Misión detenida.')
-  }
+  const stop = () => { abort.current?.abort(); setRunning(false); setAnnounce('Misión detenida.') }
 
   const role = roleById(selected)
   const { persona } = role
   const spritePalette = useMemo(() => ({ ...PALETTE, accent: role.color }), [role.color])
   const output = (selected === KING && run.decree) || run.outputs[selected] || ''
+  const status = run.statuses[selected] ?? 'idle'
   const mission = run.mission || prompt.trim()
 
   return (
-    <>
-      <section id="corte" className="sec" aria-labelledby="court-title">
-        <h2 id="court-title" className="h2"><span className="dim" aria-hidden="true">## </span>La corte</h2>
-        <p className="lede">Seis personajes, seis oficios. Elige uno para ver qué hace.</p>
-        <ul className="cards">
-          {ROLES.map((r) => {
-            const on = r.id === selected
-            const st = run.statuses[r.id] ?? 'idle'
-            return (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  className={on ? 'card is-on' : 'card'}
-                  aria-pressed={on}
-                  onClick={() => setSelected(r.id)}
-                  style={{ '--c': r.color } as CSSProperties}
-                >
-                  <span className="card-top" aria-hidden="true">
-                    <span>[{r.glyph}]</span>
-                    <span>{on ? '◄ elegido' : ''}</span>
-                  </span>
-                  <span className="card-name">{r.persona.name}</span>
-                  <span className="card-class">{r.persona.rpgClass} · {r.persona.title}</span>
-                  <span className="card-motto">«{r.persona.motto}»</span>
-                  <span className="card-meter">
-                    <Meter value={PROGRESS[st]} width={10} label={`${r.persona.name}`} /> {STATUS[st]}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section id="demo" className="sec" aria-labelledby="demo-title">
-        <h2 id="demo-title" className="h2"><span className="dim" aria-hidden="true">## </span>Pruébalo aquí</h2>
-        <div className="demo">
-          <Box label="terminal · demo gratis, sin claves" className="demo-term">
-            <form className="prompt" onSubmit={summon}>
-              <label htmlFor="mission" className="prompt-label">tu misión</label>
-              <div className="prompt-row">
-                <span className="accent" aria-hidden="true">&gt;</span>
-                <input
-                  id="mission"
-                  maxLength={400}
-                  value={prompt}
-                  placeholder={EXAMPLE}
-                  autoComplete="off"
-                  onChange={(e) => setPrompt(e.target.value)}
-                />
-              </div>
-              <div className="prompt-actions">
-                <button type="submit" className="btn btn--accent">[ CONVOCAR ]</button>
-                {running && <button type="button" className="btn" onClick={stop}>[ detener ]</button>}
-              </div>
-            </form>
-            <ul className="log" aria-label="Estado de cada agente">
-              {ROLES.map((r) => {
-                const st = run.statuses[r.id] ?? 'idle'
-                return (
-                  <li key={r.id}>
-                    <button type="button" aria-pressed={r.id === selected} onClick={() => setSelected(r.id)} style={{ color: r.color }}>
-                      {r.id === selected ? '▸' : ' '} {r.persona.name.padEnd(14, ' ')}
-                    </button>
-                    <Meter value={PROGRESS[st]} width={12} label={r.persona.name} />
-                    <span className="dim"> {STATUS[st]}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </Box>
-
-          <Box label={`${role.glyph} · ${persona.name.toUpperCase()}`} className="demo-out" tone={selected === KING ? 'accent' : undefined}>
-            <div className="out-head">
-              <AsciiImageCanvas
-                key={selected}
-                src={asset(persona.sprite)}
-                palette={spritePalette}
-                cols={48}
-                sourceColor
-                className="out-sprite"
-                label={`${persona.name} dibujado en ASCII`}
-              />
-              <div>
-                <p className="out-class" style={{ color: role.color }}>{persona.rpgClass}</p>
-                <p className="dim">{persona.title}</p>
-                <p className="dim">modelo sugerido: {SUGGESTED[selected]}</p>
-              </div>
+    <section id="mapa" className="sec" aria-labelledby="live-title">
+      <h2 id="live-title" className="h2 rv">El mapa, en vivo</h2>
+      <p className="lede rv">Pruébalo aquí con agentes de demostración: escribe una misión y mira cómo se coordinan.</p>
+      <div className="live rv">
+        <Box label="mapa · demo sin claves" className="live-map">
+          <AsciiMap statuses={run.statuses} selected={selected} onSelect={onSelect} />
+          <form className="prompt" onSubmit={summon}>
+            <label htmlFor="mission" className="prompt-label">tu misión</label>
+            <div className="prompt-row">
+              <span className="accent" aria-hidden="true">&gt;</span>
+              <input id="mission" maxLength={400} value={prompt} placeholder={EXAMPLE} autoComplete="off" onChange={(e) => setPrompt(e.target.value)} />
             </div>
-            <div className="out-body" tabIndex={0} role="region" aria-label={`Respuesta de ${persona.name}`}>
-              {run.mission ? (
-                <p className="out-text">{output || 'preparando respuesta…'}{running && <Cursor />}</p>
-              ) : (
-                <>
-                  <p className="dim">// su tarea</p>
-                  <p className="out-text">{role.duty}</p>
-                  <p className="dim">// escribe tu misión y pulsa CONVOCAR</p>
-                </>
-              )}
+            <div className="prompt-actions">
+              <button type="submit" className="btn btn--accent">[ ENVIAR A LOS AGENTES ]</button>
+              {running && <button type="button" className="btn" onClick={stop}>[ parar ]</button>}
             </div>
-            {mission && (
-              <a className="btn btn--line" href={`#/realm?q=${encodeURIComponent(mission)}`}>[ seguir esta misión en el reino → ]</a>
-            )}
-          </Box>
-        </div>
-        <p className="sr" aria-live="polite">{announce}</p>
-      </section>
-    </>
+          </form>
+          <ul className="feed" aria-label="Actividad de los agentes">
+            {run.feed.length === 0 && <li className="dim">// aquí verás cómo hablan entre sí</li>}
+            {run.feed.map((f) => (
+              <li key={f.id} style={{ color: f.role ? roleById(f.role).color : undefined }}><span className="dim">›</span> {f.text}</li>
+            ))}
+          </ul>
+        </Box>
+
+        <Box label={`${role.glyph} · ${persona.name.toUpperCase()}`} className="live-out" tone={selected === KING ? 'accent' : undefined}>
+          <div className="out-head">
+            <div className="out-sprite"><AsciiImageCanvas key={selected} src={asset(persona.sprite)} palette={spritePalette} cols={48} sourceColor label={`${persona.name} dibujado en ASCII`} /></div>
+            <div>
+              <p className="out-class" style={{ color: role.color }}>{persona.rpgClass}</p>
+              <p className="dim">{persona.title}</p>
+              <p className="out-meter"><Meter value={PROGRESS[status]} width={12} label={persona.name} /> {STATUS[status]}</p>
+            </div>
+          </div>
+          <div className="out-body" tabIndex={0} role="region" aria-label={`Respuesta de ${persona.name}`}>
+            {run.mission
+              ? <p className="out-text">{output || 'preparando respuesta…'}{running && <Cursor />}</p>
+              : <><p className="dim">// su tarea</p><p className="out-text">{role.duty}</p></>}
+          </div>
+          {mission && <a className="btn btn--line" href={`#/realm?q=${encodeURIComponent(mission)}`}>[ abrir esta misión en el mapa completo → ]</a>}
+        </Box>
+      </div>
+      <p className="sr" aria-live="polite">{announce}</p>
+    </section>
   )
 }
 
-/* ───────────────────────── modos ───────────────────────── */
+/* ───────────────────────── preguntas ───────────────────────── */
 
-const MODES = [
-  ['Demo', 'Respuestas de ejemplo', 'Nada', 'Probar en 10 segundos'],
-  ['BYOK', 'Tu clave (Claude, GPT, Gemini, Llama)', 'Tu API key, solo en memoria', 'Resultados reales'],
-  ['Deska MCP', 'Agentes de tu escritorio Deska', 'Deska abierto', 'Trabajo real en tu equipo'],
+const FAQ = [
+  ['¿Qué es ASCII Agent Realm?', 'Un panel para Deska que muestra a tus agentes de IA en un mapa. Cada uno tiene un rol y ves en tiempo real cómo hablan y se reparten el trabajo.'],
+  ['¿Por qué parece un MMO?', 'Porque se entiende al instante: un personaje por agente, un oficio por personaje y un lugar en el mapa. Ver «la Arquera está validando» es más claro que leer seis logs.'],
+  ['¿Qué necesito?', 'Deska y al menos un agente con MCP: Claude Code, Codex, Gemini o Cursor. Para probar no necesitas nada; la demo funciona sin claves.'],
+  ['¿Cómo se conecta un agente?', 'Pulsa «Vincular MCP Deska», elige su rol y pega la instrucción en una tarea de Deska. El agente usa panel_action para avisar su estado y publicar sus respuestas.'],
+  ['¿Dónde quedan mis claves?', 'Tus agentes usan su propia cuenta. Si usas tu propia API key (BYOK), vive solo en memoria y nunca se guarda.'],
 ]
 
-function Modes() {
+function Faq() {
   return (
-    <section id="modos" className="sec" aria-labelledby="modes-title">
-      <h2 id="modes-title" className="h2"><span className="dim" aria-hidden="true">## </span>Tres formas de jugar</h2>
-      <Box label="modos" className="modes">
-        <table>
-          <thead>
-            <tr><th scope="col">Modo</th><th scope="col">Quién responde</th><th scope="col">Qué necesitas</th><th scope="col">Ideal para</th></tr>
-          </thead>
-          <tbody>
-            {MODES.map(([mode, ...rest]) => (
-              <tr key={mode}><th scope="row" className="accent">{mode}</th>{rest.map((c) => <td key={c}>{c}</td>)}</tr>
-            ))}
-          </tbody>
-        </table>
-      </Box>
+    <section id="preguntas" className="sec faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" className="h2 rv">Preguntas</h2>
+      <div className="faq-list">
+        {FAQ.map(([q, a], i) => (
+          <details key={q} className="rv" style={{ '--d': i } as CSSProperties}>
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
     </section>
   )
 }
 
-/* ───────────────────────── cierre ───────────────────────── */
+/* ───────────────────────── página ───────────────────────── */
 
-function Start() {
-  return (
-    <section id="jugar" className="sec start" aria-labelledby="start-title">
-      <Box tone="accent" className="start-box">
-        <pre className="start-art" aria-hidden="true">{'   ▄▀▀▄  ▄▀▀▄  ▄▀▀▄\n   █ R█  █ A█  █ P█\n   ▀▄▄▀  ▀▄▄▀  ▀▄▄▀'}</pre>
-        <h2 id="start-title" className="start-title">PRESS START</h2>
-        <p>Tu corte ya está lista. Entra, escribe tu misión y mira a los seis trabajar en el mundo ASCII.</p>
-        <a className="btn btn--accent btn--big" href="#/realm">[ ENTRAR AL REINO ▶ ]</a>
-      </Box>
-    </section>
-  )
-}
+export default function Landing({ bridge }: { bridge: DeskaBridge }) {
+  const root = useRef<HTMLDivElement>(null)
+  const [selected, setSelected] = useState<RoleId>(KING)
+  const [link, setLink] = useState<{ agent?: AgentId } | null>(null)
+  const openLink: OpenLink = useCallback((agent) => setLink({ agent }), [])
+  const pickFromRoster = useCallback((r: RoleId) => {
+    setSelected(r)
+    document.getElementById('mapa')?.scrollIntoView({ behavior: 'smooth' })
+  }, [])
 
-export default function Landing() {
   useEffect(() => {
-    document.title = 'ASCII Agent Realm: seis agentes de IA trabajan tu misión'
+    document.title = 'ASCII Agent Realm: conecta tus agentes al MCP de Deska'
     const id = window.location.hash.slice(1)
     if (id && !id.startsWith('/')) document.getElementById(id)?.scrollIntoView()
+    const el = root.current
+    if (!el || !('IntersectionObserver' in window)) return
+    // Sin JS todo queda visible; con JS cada bloque entra al aparecer en pantalla.
+    el.classList.add('js-reveal')
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) }
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' })
+    el.querySelectorAll('.rv').forEach((n) => io.observe(n))
+    return () => io.disconnect()
   }, [])
 
   return (
-    <div className="lp">
+    <div className="lp" ref={root}>
       <a className="skip" href="#como-funciona">Saltar intro</a>
       <header className="bar">
         <a className="brand" href="#/">[ ASCII AGENT REALM ]</a>
         <nav aria-label="Principal">
           <a href="#como-funciona">cómo funciona</a>
-          <a href="#corte">la corte</a>
-          <a href="#demo">demo</a>
-          <a className="accent" href="#/realm">jugar →</a>
+          <a href="#vincular">agentes</a>
+          <a href="#roles">roles</a>
+          <a href="#mapa">mapa</a>
+          <button type="button" className="bar-cta" onClick={() => openLink()}>[ vincular ]</button>
         </nav>
       </header>
       <main>
-        <Hero />
-        <How />
-        <Court />
-        <Modes />
-        <Start />
+        <Hero onLink={openLink} />
+        <div className="content">
+          <How />
+          <Agents onLink={openLink} />
+          <Roles selected={selected} onSelect={pickFromRoster} />
+          <Live selected={selected} onSelect={setSelected} />
+          <Faq />
+          <section className="sec end" aria-labelledby="end-title">
+            <h2 id="end-title" className="end-title rv">Abre el mapa y mira a tus agentes trabajar</h2>
+            <div className="hero-actions rv">
+              <button type="button" className="btn btn--accent btn--big" onClick={() => openLink()}>[ VINCULAR MCP DESKA ]</button>
+              <a className="btn btn--big" href="#/realm">[ abrir el mapa → ]</a>
+            </div>
+          </section>
+        </div>
       </main>
       <footer className="foot">
-        <pre aria-hidden="true">{'─'.repeat(240)}</pre>
-        <p>ASCII Agent Realm · panel para Deska · hecho con React + Canvas · <a href="#/realm">jugar</a></p>
+        <div className="foot-banner" aria-hidden="true">
+          <span className="banner-wide">{BANNER_WIDE}</span>
+          <span className="banner-stack">{BANNER_STACK}</span>
+        </div>
+        <p>ASCII Agent Realm · panel para Deska · logos vía Simple Icons, cada marca es de su dueño · <a href="#/realm">abrir el mapa</a></p>
       </footer>
+      {link && <LinkModal bridge={bridge} initial={link.agent} onClose={() => setLink(null)} />}
     </div>
   )
 }
