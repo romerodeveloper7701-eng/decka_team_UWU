@@ -4,11 +4,10 @@ import { createAdapter, defaultSettings } from './adapters'
 import { bus } from './lib/bus'
 import { ROLE_IDS } from './roles'
 import CanvasStage from './components/CanvasStage'
-import Hud from './components/Hud'
 import ConnectModal from './components/ConnectModal'
 import LinkModal from './components/LinkModal'
-import CommandBar from './components/CommandBar'
-import OutputPanel from './components/OutputPanel'
+import { Command, Log, Party, STATUS_LABEL, TopBar, type FeedItem } from './components/RealmUi'
+import { roleById } from './roles'
 import './styles.css'
 
 type RunState = { runId: string | null; prompt: string | null; statuses: Partial<Record<RoleId, AgentStatus>>; outputs: Partial<Record<RoleId, string>>; synthesis: string | null }
@@ -36,11 +35,14 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   })()
   const [settings, setSettings] = useState<PersistedSettings | null>(null)
   const [apiKey, setApiKey] = useState('')
-  const [linkOpen, setLinkOpen] = useState(false)
-  const [modalOpen, setModalOpen] = useState(() => {
+  const [modalOpen, setModalOpen] = useState(false)
+  const [linkOpen, setLinkOpen] = useState(() => {
     if (queryPrompt) return false
     try { return sessionStorage.getItem('ascii-agent-realm:connected') !== 'yes' } catch { return true }
   })
+  const [selected, setSelected] = useState<RoleId>('hackathon-orchestrator')
+  const [feed, setFeed] = useState<FeedItem[]>([])
+  const feedIdRef = useRef(0)
   const [connectedTasks, setConnectedTasks] = useState(0)
   const [engine, setEngine] = useState<WorldEngine | null>(null)
   const [run, setRun] = useState<RunState>(EMPTY_RUN)
@@ -88,7 +90,15 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
     const events = pendingEventsRef.current.splice(0)
     if (!events.length) return
     const next: RunState = { ...runRef.current, statuses: { ...runRef.current.statuses }, outputs: { ...runRef.current.outputs } }
+    const lines: FeedItem[] = []
+    const log = (text: string, role?: RoleId, tone?: FeedItem['tone']) => lines.push({ id: ++feedIdRef.current, text, role, tone })
+    const who = (role: RoleId) => roleById(role).persona.name
     for (const event of events) {
+      if (event.type === 'status' && next.statuses[event.role] !== event.status) log(`${who(event.role)} está ${STATUS_LABEL[event.status]}${event.note ? `: ${event.note}` : ''}`, event.role)
+      else if (event.type === 'done') log(`${who(event.role)} publicó su respuesta`, event.role, 'ok')
+      else if (event.type === 'error') log(`${who(event.role)}: ${event.message}`, event.role, 'err')
+      else if (event.type === 'spell') log(event.target ? `${who(event.role)} ⇢ ${who(event.target)}: le pasa contexto` : `${who(event.role)} comparte un hallazgo`, event.role)
+      else if (event.type === 'synthesis') log('El Rey dictó el plan final', 'hackathon-orchestrator', 'king')
       if (event.type === 'status') next.statuses[event.role] = event.status
       else if (event.type === 'chunk') next.outputs[event.role] = (next.outputs[event.role] ?? '') + event.text
       else if (event.type === 'done') { next.statuses[event.role] = 'done'; next.outputs[event.role] = event.output }
@@ -96,6 +106,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
       else if (event.type === 'synthesis') { next.synthesis = event.text; next.statuses['hackathon-orchestrator'] = 'done' }
     }
     publishRun(next)
+    if (lines.length) setFeed((current) => [...current, ...lines].slice(-80))
   }, [publishRun])
 
   const receiveEvent = useCallback((event: RunEvent) => {
@@ -118,10 +129,12 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   useEffect(() => {
     const off = bus.on((message) => {
       if (message.type === 'run-started') {
+        if (message.runId === runIdRef.current) return // ya lo inició este panel
         runIdRef.current = message.runId
         const statuses: Partial<Record<RoleId, AgentStatus>> = {}
         for (const role of message.roles) statuses[role] = 'thinking'
         publishRun({ runId: message.runId, prompt: message.prompt, statuses, outputs: {}, synthesis: null })
+        setFeed([{ id: ++feedIdRef.current, text: `Misión desde Deska: «${message.prompt}»`, tone: 'king' }])
         setRunning(true)
       } else if (message.type === 'run-event' && (message.runId === null || message.runId === runIdRef.current)) {
         // A local DeskaAdapter run already relays bus events through its emit(); only handle
@@ -170,6 +183,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
     const statuses: Partial<Record<RoleId, AgentStatus>> = {}
     roles.forEach((item) => { statuses[item.role] = 'thinking'; engineRef.current?.setAgentStatus(item.role, 'thinking') })
     publishRun({ runId, prompt, statuses, outputs: {}, synthesis: null })
+    setFeed([{ id: ++feedIdRef.current, text: `Misión: «${prompt}»`, tone: 'king' }])
     setRunning(true)
     const byok: ByokSession | null = settings.mode === 'byok' ? { baseUrl: settings.byokBaseUrl, apiKey: keyRef.current } : null
     try {
@@ -187,8 +201,8 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   }, [publishRun, receiveEvent, running, settings])
 
   const stop = useCallback(() => { abortRef.current?.abort(); abortRef.current = null; setRunning(false) }, [])
-  const closeModal = useCallback(() => {
-    setModalOpen(false)
+  const closeLink = useCallback(() => {
+    setLinkOpen(false)
     try { sessionStorage.setItem('ascii-agent-realm:connected', 'yes') } catch { /* session storage can be blocked in embedded contexts */ }
   }, [])
   const setTime = useCallback((time: TimeOfDay) => {
@@ -201,15 +215,21 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
 
   // Connector instances stay headless while retaining bus, run, and snapshot behavior.
   if (bridge.place === 'connector') return null
-  if (!settings) return <main className="app-shell app-loading"><span className="loading-sigil">✳</span><span>Invocando el reino…</span></main>
+  if (!settings) return <main className="rl rl-loading"><span>&gt; cargando el mapa…<span className="rl-cursor">▌</span></span></main>
 
-  return <main className="app-shell">
-    <Hud mode={settings.mode} timeOfDay={settings.timeOfDay} onTimeChange={setTime} onConnect={() => setModalOpen(true)} onLink={() => setLinkOpen(true)} connectedTasks={connectedTasks} engine={engine} />
-    <div className="realm-layout">
-      <section className="world-column"><CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} /><CommandBar onLaunch={launch} onStop={stop} running={running} disabled={!settings.roles.some((role) => role.active)} initialPrompt={queryPrompt} /></section>
-      <OutputPanel statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} running={running} />
-    </div>
-    {linkOpen && <LinkModal bridge={bridge} onClose={() => setLinkOpen(false)} />}
-    {modalOpen && <ConnectModal settings={settings} apiKey={apiKey} onApiKeyChange={changeApiKey} onSettingsChange={changeSettings} onClose={closeModal} />}
+  const active = settings.roles.some((role) => role.active)
+  return <main className="rl">
+    <TopBar mode={settings.mode} timeOfDay={settings.timeOfDay} connectedTasks={connectedTasks} engine={engine} onTime={setTime} onLink={() => setLinkOpen(true)} onModels={() => setModalOpen(true)} />
+    <Party settings={settings} statuses={run.statuses} selected={selected} onSelect={setSelected} />
+    <section className="rl-world" aria-label="Mapa en tiempo real">
+      <div className="rl-panel rl-map">
+        <p className="rl-title rl-map-title" aria-hidden="true">MAPA <span>{run.prompt ? `misión: ${run.prompt}` : 'tiempo real'}</span></p>
+        <CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} />
+      </div>
+      <Command onLaunch={launch} onStop={stop} running={running} disabled={!active} initialPrompt={queryPrompt} />
+    </section>
+    <Log selected={selected} statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} feed={feed} running={running} />
+    {linkOpen && <LinkModal bridge={bridge} onClose={closeLink} />}
+    {modalOpen && <ConnectModal settings={settings} apiKey={apiKey} onApiKeyChange={changeApiKey} onSettingsChange={changeSettings} onClose={() => setModalOpen(false)} />}
   </main>
 }

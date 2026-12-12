@@ -48,3 +48,36 @@
   .lk-steps { padding-left: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .lk-scrim, .lk-steps { animation: none; } }
+
+/* ── modal de modelos ── */
+.lk--wide { width: min(880px, 100%); }
+.lk .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lk fieldset { border: 1px dashed #34352f; margin: 18px 0 0; padding: 10px 14px 14px; min-width: 0; }
+.lk legend { color: #f1c96b; font-weight: 700; padding: 0 6px; }
+.cm-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cm-mode { display: flex; gap: 10px; padding: 10px; cursor: pointer; border: 1px solid transparent; }
+.cm-mode:hover, .cm-mode.is-on { border-color: #4a4b45; background: #171914; }
+.cm-mode.is-on > span:first-of-type { color: #f1c96b; }
+.cm-mode input, .cm-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cm-mode:focus-within, .cm-check:focus-within { outline: 2px solid #f1c96b; outline-offset: 2px; }
+.cm-mode strong { display: block; }
+.cm-mode small { display: block; color: #8b8a83; font-size: .78rem; line-height: 1.45; }
+.cm-byok { display: grid; gap: 8px; margin-top: 12px; }
+.cm-byok label { display: grid; gap: 4px; color: #8b8a83; font-size: .85rem; }
+.lk input[type=url], .lk input[type=password], .cm-field input, .cm-field select {
+  font: inherit; color: #e8e6df; background: #060705; border: 1px solid #34352f; padding: 7px 9px; width: 100%; min-width: 0;
+}
+.lk input:focus, .lk select:focus { outline: none; border-color: #f1c96b; }
+.cm-error { color: #ff7b72; font-size: .85rem; }
+.cm-note { color: #5fd38d; font-size: .8rem; }
+.cm-roles { display: grid; gap: 6px; }
+.cm-role { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.cm-role.is-off { opacity: .5; }
+.cm-check { display: flex; gap: 8px; align-items: center; cursor: pointer; color: var(--c); font-weight: 700; }
+.cm-name b { color: #0b0c0a; background: var(--c); padding: 0 .4ch; }
+.cm-foot { justify-content: flex-end; margin-top: 18px; }
+@media (max-width: 640px) {
+  .cm-modes { grid-template-columns: 1fr; }
+  .cm-role { grid-template-columns: 1fr 1fr; }
+  .cm-check { grid-column: 1 / -1; }
+}

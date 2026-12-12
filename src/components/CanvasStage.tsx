@@ -45,17 +45,15 @@ export default function CanvasStage({ activeRoles, initialTime, onEngine }: Canv
   useEffect(() => { engineRef.current?.setTimeOfDay(initialTime) }, [initialTime])
 
   return (
-    <div className="canvas-stage">
-      <p className="sr-only">Mundo ASCII interactivo donde seis personajes atienden una consigna en paralelo. Muévete con WASD o las flechas, haz clic o toca una celda para caminar, y pulsa Espacio para lanzar un hechizo. Cambia entre día y noche con el botón del HUD.</p>
-      <canvas ref={canvasRef} className="world-canvas" role="img" aria-label="Mundo ASCII interactivo con agentes" />
+    <div className="rl-canvas">
+      <p className="sr">Mapa ASCII en tiempo real: cada personaje es uno de tus agentes. Muévete con WASD o las flechas, haz clic para caminar y pulsa Espacio para lanzar un hechizo.</p>
+      <canvas ref={canvasRef} role="img" aria-label="Mapa ASCII con tus agentes" />
       {fallback && (
-        <div className="engine-fallback" role="status">
-          <span className="fallback-mark">[ Ǝ ]</span>
-          <strong>El reino está preparando su motor</strong>
+        <div className="rl-fallback" role="status">
+          <strong>[ el mapa no pudo iniciar ]</strong>
           <span>{fallback}</span>
         </div>
       )}
-      <div className="canvas-caption"><span>REINO ASCII</span><span>16:9 · CONTROL EN TIEMPO REAL</span></div>
     </div>
   )
 }
