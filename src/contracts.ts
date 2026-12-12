@@ -39,6 +39,12 @@ export interface RolePersona {
   rpgClass: string // e.g. 'Monarca'
   title: string // short epithet, e.g. 'Señor de la síntesis'
   motto: string // one sentence in the persona's voice
+  /** Real job behind the persona, plain words, e.g. 'Orquestador'. */
+  job: string
+  /** What this agent actually does, one or two plain sentences. */
+  does: string
+  /** When the user benefits from it, one sentence. */
+  when: string
   /** Path relative to BASE_URL, e.g. 'landing/personas/hackathon-orchestrator.png' (transparent pixel-art sprite). */
   sprite: string
 }

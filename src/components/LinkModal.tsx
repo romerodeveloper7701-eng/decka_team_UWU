@@ -7,12 +7,18 @@ import './link-modal.css'
 export const AGENTS = [
   { id: 'claude', name: 'Claude Code', maker: 'Anthropic', logo: 'logos/claude.svg', role: 'hackathon-orchestrator' },
   { id: 'codex', name: 'Codex', maker: 'OpenAI', logo: 'logos/openai.svg', role: 'software-engineer' },
-  { id: 'gemini', name: 'Gemini · Antigravity', maker: 'Google', logo: 'logos/googlegemini.svg', role: 'independent-validator' },
+  { id: 'gemini', name: 'Antigravity', maker: 'Google · Gemini', logo: 'logos/googlegemini.svg', role: 'independent-validator' },
   { id: 'cursor', name: 'Cursor', maker: 'Anysphere', logo: 'logos/cursor.svg', role: 'security-analyst' },
-  { id: 'other', name: 'Otro agente con MCP', maker: 'OpenCode, Hermes…', logo: '', role: 'personal-orchestrator' },
+  { id: 'other', name: 'Otro agente con MCP', maker: 'OpenCode, Hermes, Pi…', logo: '', role: 'personal-orchestrator' },
 ] as const satisfies readonly { id: string; name: string; maker: string; logo: string; role: RoleId }[]
 
 type AgentId = typeof AGENTS[number]['id']
+
+const DOCS_BASE = 'https://www.deska.dev/docs/'
+export const DOCS = {
+  agents: DOCS_BASE + 'coding-agents',
+  panelMcp: DOCS_BASE + 'panel-mcp',
+}
 
 export const logoUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`
 
@@ -110,8 +116,8 @@ export default function LinkModal({ bridge, onClose, initial }: { bridge: DeskaB
                       </select>
                     </label>
                     <ol>
-                      <li>Abre ASCII Agent Realm como panel en tu escritorio de Deska.</li>
-                      <li>Inicia una tarea con <strong>{agent.name}</strong> en Deska.</li>
+                      <li>Instala ASCII Agent Realm (o cárgalo en <em>Build a panel</em>) y permite su MCP cuando Deska lo pregunte.</li>
+                      <li>En esta misma computadora, abre una tarea con <strong>{agent.name}</strong> como sesión de agente, no en una terminal.</li>
                       <li>Pega esta instrucción:</li>
                     </ol>
                     <pre className="lk-prompt" tabIndex={0} aria-label={`Instrucción para ${agent.name}`}>{agentPrompt(roles[agent.id])}</pre>
@@ -120,6 +126,7 @@ export default function LinkModal({ bridge, onClose, initial }: { bridge: DeskaB
                         {copied === agent.id ? '[ ✓ copiado ]' : '[ copiar instrucción ]'}
                       </button>
                       <a className="lk-btn" href="#/realm">[ ver el mapa → ]</a>
+                      <a className="lk-btn" href={DOCS.agents} target="_blank" rel="noreferrer">[ guía de agentes ↗ ]</a>
                     </div>
                   </div>
                 )}
@@ -127,7 +134,10 @@ export default function LinkModal({ bridge, onClose, initial }: { bridge: DeskaB
             )
           })}
         </ul>
-        <p className="lk-foot">Sin claves: tus agentes usan su propia cuenta. Logos de Simple Icons; cada marca pertenece a su dueño.</p>
+        <p className="lk-foot">
+          Según la <a href={DOCS.panelMcp} target="_blank" rel="noreferrer">documentación de Deska</a>, solo las tareas supervisadas de esta computadora y de tu cuenta llegan al MCP del panel; un agente en una terminal no.
+          Sin claves nuevas: cada agente usa su propia cuenta. Logos de Simple Icons; cada marca pertenece a su dueño.
+        </p>
       </div>
     </div>
   )

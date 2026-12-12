@@ -229,3 +229,44 @@
   .js-reveal .rv:not(.is-in) { opacity: 1; transform: none; }
   .feed li { animation: none; }
 }
+
+/* ── roles: rol real ── */
+.card-top span:last-child { color: var(--dim); font-weight: 400; font-size: .8rem; }
+.card-job { font-size: 1.5rem; font-weight: 800; color: var(--c); line-height: 1.2; }
+.card-when { font-size: .85rem; color: var(--soft); }
+.card-when b { color: var(--ink); }
+.card-id { margin-top: auto; padding-top: 8px; font-size: .75rem; color: var(--dim); }
+.roles-table { width: 100%; margin-top: 28px; border-collapse: collapse; font-size: .92rem; background: rgb(11 12 10 / .92); }
+.roles-table th, .roles-table td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px dashed var(--line); }
+.roles-table thead th { color: var(--dim); font-weight: 400; }
+.roles-table tbody th { color: var(--c); }
+.roles-table .glyph { background: var(--c); color: var(--bg); padding: 0 .4ch; font-weight: 800; }
+.roles-table code { font: inherit; color: var(--soft); }
+
+/* ── documentación ── */
+.docs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.docs-group { background: var(--bg2); padding: 22px 22px 18px; }
+.docs-group h3 { color: var(--accent); font-size: 1rem; margin-bottom: 12px; }
+.docs-group h3::before { content: '# '; color: var(--dim); }
+.docs-group ul { display: grid; gap: 12px; }
+.docs-group a { font-weight: 700; text-decoration: none; }
+.docs-group a:hover { color: var(--accent); text-decoration: underline; }
+.docs-group p { color: var(--dim); font-size: .85rem; }
+.repo { margin-top: 28px; }
+.repo-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; padding: 8px 0; }
+.repo h3 { font-size: 1.05rem; overflow-wrap: anywhere; }
+.repo h3 a { color: var(--accent); }
+.repo p { margin-top: 8px !important; }
+.repo code { color: var(--ink); }
+.repo-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.repo-links a { color: var(--accent); text-decoration: none; font-weight: 700; }
+.repo-links a:hover { color: var(--ink); }
+.repo-code pre { background: #060705; border-left: 2px solid var(--accent); padding: 12px 14px; font: inherit; font-size: .85rem; overflow-x: auto; margin-bottom: 10px !important; }
+@media (max-width: 960px) {
+  .docs, .repo-inner { grid-template-columns: minmax(0, 1fr); }
+  .roles-table th:nth-child(3), .roles-table td:nth-child(3) { display: none; }
+}
+@media (max-width: 640px) {
+  .roles-table { font-size: .8rem; }
+}
+.roles-wrap { overflow-x: auto; }

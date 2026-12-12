@@ -42,6 +42,7 @@ export function TopBar({ mode, timeOfDay, connectedTasks, engine, onTime, onLink
         <button type="button" className="rl-btn" onClick={() => onTime(timeOfDay === 'day' ? 'night' : 'day')} aria-label={timeOfDay === 'day' ? 'Cambiar a noche' : 'Cambiar a día'}>
           [ {timeOfDay === 'day' ? '☾ noche' : '☼ día'} ]
         </button>
+        <a className="rl-btn" href="https://www.deska.dev/docs" target="_blank" rel="noreferrer">[ docs Deska ↗ ]</a>
         <button type="button" className="rl-btn" onClick={onModels}>[ modelos ]</button>
         <button type="button" className="rl-btn rl-btn--accent" onClick={onLink}>[ VINCULAR MCP DESKA ]</button>
       </div>
@@ -74,7 +75,7 @@ export function Party({ settings, statuses, selected, onSelect }: {
                 <span className="rl-glyph" aria-hidden="true">{role.glyph}</span>
                 <span className="rl-member-main">
                   <span className="rl-member-name">{role.persona.name}</span>
-                  <span className="rl-member-class">{role.persona.rpgClass} · {cfg ? `${PROVIDER_LABEL[cfg.provider] ?? cfg.provider}` : '—'}</span>
+                  <span className="rl-member-class">{role.persona.job} · {cfg ? `${PROVIDER_LABEL[cfg.provider] ?? cfg.provider}` : '—'}</span>
                   <span className="rl-member-state"><Bar value={active ? STATUS_FILL[st] : 0} /> {active ? STATUS_LABEL[st] : 'fuera del grupo'}</span>
                 </span>
               </button>
@@ -110,7 +111,8 @@ export function Log({ selected, statuses, outputs, synthesis, feed, running }: {
           <img src={import.meta.env.BASE_URL + role.persona.sprite} alt="" width={56} height={56} />
           <div>
             <h2 id="rl-agent-title" className="rl-agent-name">{role.persona.name}</h2>
-            <p className="rl-dim">{role.persona.rpgClass} · {role.persona.title}</p>
+            <p className="rl-job">{role.persona.job}</p>
+            <p className="rl-dim">{role.persona.does}</p>
             <p className="rl-dim"><Bar value={STATUS_FILL[st]} width={12} /> {STATUS_LABEL[st]}</p>
           </div>
         </div>

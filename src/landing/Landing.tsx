@@ -182,24 +182,42 @@ function Agents({ onLink }: { onLink: OpenLink }) {
 function Roles({ selected, onSelect }: { selected: RoleId; onSelect: (r: RoleId) => void }) {
   return (
     <section id="roles" className="sec" aria-labelledby="roles-title">
-      <h2 id="roles-title" className="h2 rv">Seis roles, como en un MMO</h2>
-      <p className="lede rv">Un personaje por oficio. Así se entiende quién hace qué sin leer logs.</p>
+      <h2 id="roles-title" className="h2 rv">Qué hace cada agente</h2>
+      <p className="lede rv">
+        Los personajes son solo una forma fácil de recordarlos. Detrás de cada uno hay un rol real: el Rey es el orquestador, el Erudito el ingeniero, la Paladina la analista de seguridad…
+      </p>
       <ul className="cards">
         {ROLES.map((r, i) => {
           const on = r.id === selected
           return (
             <li key={r.id} className="rv" style={{ '--d': i } as CSSProperties}>
-              <button type="button" className={on ? 'card is-on' : 'card'} aria-pressed={on} onClick={() => onSelect(r.id)} style={{ '--c': r.color } as CSSProperties}>
-                <span className="card-top" aria-hidden="true"><span>[{r.glyph}]</span><span>{on ? '◄ en el mapa' : ''}</span></span>
-                <span className="card-name">{r.persona.name}</span>
-                <span className="card-class">{r.persona.rpgClass} · {r.persona.title}</span>
-                <span className="card-duty">{r.duty}</span>
-                <span className="card-motto">«{r.persona.motto}»</span>
+              <button type="button" className={on ? 'card is-on' : 'card'} aria-pressed={on} onClick={() => onSelect(r.id)} style={{ '--c': r.color } as CSSProperties} aria-label={`${r.persona.name} es el ${r.persona.job}. Verlo en el mapa`}>
+                <span className="card-top" aria-hidden="true"><span>[{r.glyph}] {r.persona.name}</span><span>{on ? '◄ en el mapa' : 'ver en el mapa →'}</span></span>
+                <span className="card-job" aria-hidden="true"><span className="dim">=</span> {r.persona.job}</span>
+                <span className="card-duty" aria-hidden="true">{r.persona.does}</span>
+                <span className="card-when" aria-hidden="true"><b>úsalo:</b> {r.persona.when}</span>
+                <span className="card-id" aria-hidden="true">rol: {r.id}</span>
               </button>
             </li>
           )
         })}
       </ul>
+      <div className="rv roles-wrap">
+        <table className="roles-table">
+          <caption className="sr">Equivalencias entre personaje y rol real</caption>
+          <thead><tr><th scope="col">personaje</th><th scope="col">rol real</th><th scope="col">clase</th><th scope="col">id para el MCP</th></tr></thead>
+          <tbody>
+            {ROLES.map((r) => (
+              <tr key={r.id} style={{ '--c': r.color } as CSSProperties}>
+                <th scope="row"><span className="glyph">{r.glyph}</span> {r.persona.name}</th>
+                <td>{r.persona.job}</td>
+                <td className="dim">{r.persona.rpgClass}</td>
+                <td><code>{r.id}</code></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
@@ -368,13 +386,86 @@ function Live({ selected, onSelect }: { selected: RoleId; onSelect: (r: RoleId) 
   )
 }
 
+/* ───────────────────────── documentación de Deska ───────────────────────── */
+
+const D = 'https://www.deska.dev/docs/'
+const REPO = 'https://github.com/0xPasho/deska-panels-examples'
+const CLONE = `git clone ${REPO}.git\ncd deska-panels-examples\nnpm install\nnpm run preview -- starter`
+const DOC_GROUPS = [
+  { title: 'Empezar con Deska', links: [
+    ['Quickstart', 'getting-started', 'Instalar Deska y conocer el lienzo.'],
+    ['Tu primera tarea de agente', 'tutorial-first-task', 'Pedirle algo a un agente y revisar su trabajo.'],
+    ['Tareas en paralelo', 'tutorial-parallel-tasks', 'Varios agentes trabajando a la vez.'],
+    ['Agentes de código', 'coding-agents', 'Claude Code, Codex, Cursor, Antigravity, OpenCode…'],
+  ] },
+  { title: 'Conectar agentes y paneles', links: [
+    ['MCP para paneles', 'panel-mcp', 'Cómo un agente usa panels_connected y panel_action.'],
+    ['Paneles de la comunidad', 'community-panels', 'Instalar paneles hechos por otros.'],
+    ['El Marketplace', 'store', 'Dónde buscar e instalar paneles.'],
+    ['Problemas comunes', 'troubleshooting', 'Preguntas frecuentes y soluciones.'],
+  ] },
+  { title: 'Crear tu propio panel', links: [
+    ['Tu primer panel', 'tutorial-first-panel', 'Tutorial paso a paso con el SDK.'],
+    ['Referencia de panel.json', 'panel-manifest', 'Permisos, acciones y MCP del panel.'],
+    ['Referencia del SDK', 'panel-sdk', 'storage, agent, eventos y más.'],
+    ['Qué puedes construir', 'panel-recipes', 'Recetas: pizarra, juego, notas, panel para agentes.'],
+    ['Probar y depurar', 'panel-debugging', 'Errores típicos y cómo verlos.'],
+    ['Publicar tu panel', 'panel-publishing', 'Enviar a revisión y actualizar versiones.'],
+  ] },
+] as const
+
+function Resources() {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(CLONE); setCopied(true); window.setTimeout(() => setCopied(false), 2000) } catch { setCopied(false) }
+  }
+  return (
+    <section id="recursos" className="sec" aria-labelledby="res-title">
+      <h2 id="res-title" className="h2 rv">Documentación de Deska, a la mano</h2>
+      <p className="lede rv">Los enlaces oficiales que necesitas para conectar agentes y crear paneles, en un solo lugar. Se abren en una pestaña nueva.</p>
+      <div className="docs">
+        {DOC_GROUPS.map((g, i) => (
+          <nav key={g.title} className="docs-group rv" style={{ '--d': i } as CSSProperties} aria-label={g.title}>
+            <h3>{g.title}</h3>
+            <ul>
+              {g.links.map(([label, slug, text]) => (
+                <li key={slug}>
+                  <a href={D + slug} target="_blank" rel="noreferrer">{label} <span aria-hidden="true">↗</span></a>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <Box label="repositorio de paneles de ejemplo" className="repo rv" tone="accent">
+        <div className="repo-inner">
+          <div>
+            <h3><a href={REPO} target="_blank" rel="noreferrer">github.com/0xPasho/deska-panels-examples <span aria-hidden="true">↗</span></a></h3>
+            <p className="dim">El panel del tutorial (<code>starter/</code>) y más de 20 ejemplos listos para copiar. Requiere Node 20 o superior.</p>
+            <p className="repo-links">
+              <a href={D + 'panel-examples'} target="_blank" rel="noreferrer">[ guía de ejemplos ↗ ]</a>
+              <a href={D + 'build-panels'} target="_blank" rel="noreferrer">[ cómo crear paneles ↗ ]</a>
+            </p>
+          </div>
+          <div className="repo-code">
+            <pre tabIndex={0} aria-label="Comandos para probar los ejemplos">{CLONE}</pre>
+            <button type="button" className="btn btn--accent" onClick={copy}>{copied ? '[ ✓ copiado ]' : '[ copiar comandos ]'}</button>
+          </div>
+        </div>
+      </Box>
+    </section>
+  )
+}
+
 /* ───────────────────────── preguntas ───────────────────────── */
 
 const FAQ = [
   ['¿Qué es ASCII Agent Realm?', 'Un panel para Deska que muestra a tus agentes de IA en un mapa. Cada uno tiene un rol y ves en tiempo real cómo hablan y se reparten el trabajo.'],
   ['¿Por qué parece un MMO?', 'Porque se entiende al instante: un personaje por agente, un oficio por personaje y un lugar en el mapa. Ver «la Arquera está validando» es más claro que leer seis logs.'],
   ['¿Qué necesito?', 'Deska y al menos un agente con MCP: Claude Code, Codex, Gemini o Cursor. Para probar no necesitas nada; la demo funciona sin claves.'],
-  ['¿Cómo se conecta un agente?', 'Pulsa «Vincular MCP Deska», elige su rol y pega la instrucción en una tarea de Deska. El agente usa panel_action para avisar su estado y publicar sus respuestas.'],
+  ['¿Cómo se conecta un agente?', 'Instala el panel y permite su MCP cuando Deska lo pregunte. Luego abre una tarea con tu agente en la misma computadora y pega la instrucción de «Vincular MCP Deska». El agente usa panels_connected y panel_action para avisar su estado y publicar sus respuestas.'],
+  ['¿Dónde está la documentación de Deska?', 'En deska.dev/docs. Arriba, en «Documentación de Deska, a la mano», están los enlaces clave y el repositorio de paneles de ejemplo.'],
   ['¿Dónde quedan mis claves?', 'Tus agentes usan su propia cuenta. Si usas tu propia API key (BYOK), vive solo en memoria y nunca se guarda.'],
 ]
 
@@ -431,6 +522,7 @@ export default function Landing({ bridge }: { bridge: DeskaBridge }) {
           <a href="#vincular">agentes</a>
           <a href="#roles">roles</a>
           <a href="#mapa">mapa</a>
+          <a href="#recursos">docs</a>
           <button type="button" className="bar-cta" onClick={() => openLink()}>[ vincular ]</button>
         </nav>
       </header>
@@ -441,6 +533,7 @@ export default function Landing({ bridge }: { bridge: DeskaBridge }) {
           <Agents onLink={openLink} />
           <Roles selected={selected} onSelect={pickFromRoster} />
           <Live selected={selected} onSelect={setSelected} />
+          <Resources />
           <Faq />
           <section className="sec end" aria-labelledby="end-title">
             <h2 id="end-title" className="end-title rv">Abre el mapa y mira a tus agentes trabajar</h2>
@@ -456,7 +549,7 @@ export default function Landing({ bridge }: { bridge: DeskaBridge }) {
           <span className="banner-wide">{BANNER_WIDE}</span>
           <span className="banner-stack">{BANNER_STACK}</span>
         </div>
-        <p>ASCII Agent Realm · panel para Deska · logos vía Simple Icons, cada marca es de su dueño · <a href="#/realm">abrir el mapa</a></p>
+        <p>ASCII Agent Realm · panel para Deska · <a href="https://www.deska.dev/docs" target="_blank" rel="noreferrer">docs de Deska ↗</a> · logos vía Simple Icons, cada marca es de su dueño · <a href="#/realm">abrir el mapa</a></p>
       </footer>
       {link && <LinkModal bridge={bridge} initial={link.agent} onClose={() => setLink(null)} />}
     </div>

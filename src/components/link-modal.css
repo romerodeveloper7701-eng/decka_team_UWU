@@ -81,3 +81,5 @@
   .cm-role { grid-template-columns: 1fr 1fr; }
   .cm-check { grid-column: 1 / -1; }
 }
+.lk-foot a { color: #b9b7ae; }
+.lk-steps em { color: #e8e6df; font-style: normal; }
