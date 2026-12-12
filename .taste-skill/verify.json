@@ -1,0 +1,190 @@
+{
+ "scroll_desktop": {
+  "down": [
+   -1528508223,
+   228028136,
+   219569538,
+   -1926429315,
+   58060328,
+   -1678159238
+  ],
+  "up": [
+   -1528508223,
+   228028136,
+   219569538,
+   -1926429315,
+   58060328,
+   -1678159238
+  ],
+  "distinctFrames": 6,
+  "of": 6,
+  "reversible": true
+ },
+ "scroll_mobile": {
+  "down": [
+   -1265031882,
+   1688330288,
+   -151088767,
+   163987486,
+   2045809582,
+   1732910723
+  ],
+  "up": [
+   -1265031882,
+   1688330288,
+   -151088767,
+   163987486,
+   2045809582,
+   1732910723
+  ],
+  "distinctFrames": 6,
+  "of": 6,
+  "reversible": true
+ },
+ "lienzoMs": 726,
+ "tab": {
+  "stops": 29,
+  "names": [
+   "Saltar intro",
+   "ASCII Agent Realm",
+   "Cómo se juega",
+   "La corte",
+   "El reino",
+   "Jugar",
+   "Entrar al reino",
+   "La misión",
+   "La corte se reparte",
+   "Hechizos en paralelo",
+   "La Arquera valida",
+   "El decreto del Rey",
+   "TEXTAREA",
+   "Convocar",
+   "El Rey",
+   "La Arquera",
+   "La Cartógrafa",
+   "La Paladina",
+   "El Erudito",
+   "El Bardo",
+   "Seguir esta misión en el reino",
+   "Ver a El Rey, clase Monarca, en ASCII",
+   "Respuesta de El Rey",
+   "Abre el reino en modo Demo: sin claves, ",
+   "Cómo cargar el panel",
+   "Cómo se juega",
+   "La corte",
+   "Modo Deska MCP",
+   "Entrar al reino"
+  ],
+  "sinAnillo": [],
+  "fueraDeVista": []
+ },
+ "accordion": [
+  "corte:true",
+  "hechizos:true",
+  "arquera:true",
+  "decreto:true",
+  "mision:true",
+  "decreto:true",
+  "mision:true",
+  "decreto:true"
+ ],
+ "semantics": {
+  "h1": 1,
+  "main": 1,
+  "header": 1,
+  "footer": 1,
+  "imgSinDims": 0
+ },
+ "stream": {
+  "lengths": [
+   8,
+   17,
+   37,
+   49,
+   68,
+   83
+  ],
+  "personas": [
+   {
+    "quien": "El Rey",
+    "chars": 1165,
+    "estado": "Completado",
+    "inicio": "Decreto del Rey\n\nObjetivo: entregar reservas y dis",
+    "img": "El Rey, Monarca, en pixel art",
+    "ok": true
+   },
+   {
+    "quien": "La Arquera",
+    "chars": 551,
+    "estado": "Completado",
+    "inicio": "Veredicto de la Arquera\nCriterios verificables par",
+    "img": "La Arquera, Exploradora, en pixel art",
+    "ok": true
+   },
+   {
+    "quien": "La Cartógrafa",
+    "chars": 635,
+    "estado": "Completado",
+    "inicio": "Mapa de la misión\n1) Día 1: acordar el flujo princ",
+    "img": "La Cartógrafa, Estratega, en pixel art",
+    "ok": true
+   },
+   {
+    "quien": "La Paladina",
+    "chars": 547,
+    "estado": "Completado",
+    "inicio": "Juramento de la Paladina\nTres riesgos para reserva",
+    "img": "La Paladina, Paladín, en pixel art",
+    "ok": true
+   },
+   {
+    "quien": "El Erudito",
+    "chars": 609,
+    "estado": "Completado",
+    "inicio": "Tratado del Erudito\nArquitectura para reservas y d",
+    "img": "El Erudito, Sabio artífice, en pixel art",
+    "ok": true
+   },
+   {
+    "quien": "El Bardo",
+    "chars": 503,
+    "estado": "Completado",
+    "inicio": "Balada del Bardo\nPiensa en reservas y disponibilid",
+    "img": "El Bardo, Bardo, en pixel art",
+    "ok": true
+   }
+  ]
+ },
+ "seguir": {
+  "hash": "#/realm?q=Una%20app%20de%20reservas%20con%20pagos",
+  "landing": false,
+  "prompt": "Una app de reservas con pagos",
+  "dialog": false
+ },
+ "entrar": {
+  "hash": "#/realm",
+  "landing": false,
+  "prompt": null,
+  "dialog": true
+ },
+ "jugarNav": {
+  "hash": "#/realm",
+  "landing": false,
+  "prompt": null,
+  "dialog": true
+ },
+ "jugarBanda": {
+  "hash": "#/realm",
+  "landing": false,
+  "prompt": null,
+  "dialog": true
+ },
+ "reduced": {
+  "frameEstable": true,
+  "heroAlto": 900,
+  "viewport": 900,
+  "ocultos": [],
+  "animando": 0
+ },
+ "errors": []
+}

@@ -3,3 +3,5 @@ dist
 .env
 .env.*
 *.local
+.taste-skill/inspect
+.taste-skill/r5
