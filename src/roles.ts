@@ -10,13 +10,39 @@ export const ROLE_IDS: readonly RoleId[] = [
   'technical-teacher-v2',
 ] as const
 
+const sprite = (id: RoleId) => `landing/personas/${id}.png`
+
 export const ROLES: readonly RoleDef[] = [
-  { id: 'hackathon-orchestrator', label: 'Orquestador', glyph: 'Ω', color: '#ffcc66', station: { x: 56, y: 20 }, spell: 'pulse', duty: 'Coordina el equipo y sintetiza la salida final.' },
-  { id: 'independent-validator', label: 'Validador', glyph: 'V', color: '#7fd4ff', station: { x: 93, y: 9 }, spell: 'bolt', duty: 'Verifica consistencia y criterios de aceptación en las ruinas.' },
-  { id: 'personal-orchestrator', label: 'Planificador', glyph: 'P', color: '#c792ea', station: { x: 18, y: 9 }, spell: 'scroll', duty: 'Descompone la consigna en tareas y hitos.' },
-  { id: 'security-analyst', label: 'Seguridad', glyph: 'S', color: '#ff6b6b', station: { x: 93, y: 33 }, spell: 'shield', duty: 'Audita riesgos con su escudo arcano.' },
-  { id: 'software-engineer', label: 'Ingeniero', glyph: 'E', color: '#5fd38d', station: { x: 18, y: 33 }, spell: 'forge', duty: 'Forja el código y la arquitectura.' },
-  { id: 'technical-teacher-v2', label: 'Maestro', glyph: 'T', color: '#f7a8d8', station: { x: 56, y: 37 }, spell: 'fire', duty: 'Traduce y documenta con claridad.' },
+  {
+    id: 'hackathon-orchestrator', label: 'El Rey', glyph: 'R', color: '#f1c96b', station: { x: 56, y: 20 }, spell: 'pulse',
+    duty: 'Reúne a la corte, reparte la misión y dicta la síntesis final.',
+    persona: { name: 'El Rey', rpgClass: 'Monarca', title: 'Señor de la síntesis', motto: 'Que cada voz hable; yo decreto el camino.', sprite: sprite('hackathon-orchestrator') },
+  },
+  {
+    id: 'independent-validator', label: 'La Arquera', glyph: 'A', color: '#7fd4ff', station: { x: 93, y: 9 }, spell: 'bolt',
+    duty: 'Vigila desde las ruinas y comprueba cada criterio de aceptación.',
+    persona: { name: 'La Arquera', rpgClass: 'Exploradora', title: 'Ojo de halcón', motto: 'Si no se puede comprobar, no está hecho.', sprite: sprite('independent-validator') },
+  },
+  {
+    id: 'personal-orchestrator', label: 'La Cartógrafa', glyph: 'C', color: '#c9a2ef', station: { x: 18, y: 9 }, spell: 'scroll',
+    duty: 'Traza el mapa de la misión: tareas, hitos y dependencias.',
+    persona: { name: 'La Cartógrafa', rpgClass: 'Estratega', title: 'Trazadora de rutas', motto: 'Todo viaje largo empieza con un buen mapa.', sprite: sprite('personal-orchestrator') },
+  },
+  {
+    id: 'security-analyst', label: 'La Paladina', glyph: 'P', color: '#ff7b72', station: { x: 93, y: 33 }, spell: 'shield',
+    duty: 'Levanta su escudo arcano contra riesgos, fugas y abusos.',
+    persona: { name: 'La Paladina', rpgClass: 'Paladín', title: 'Escudo del reino', motto: 'Ningún secreto cruza esta muralla.', sprite: sprite('security-analyst') },
+  },
+  {
+    id: 'software-engineer', label: 'El Erudito', glyph: 'E', color: '#5fd38d', station: { x: 18, y: 33 }, spell: 'forge',
+    duty: 'Forja el código y la arquitectura desde su biblioteca.',
+    persona: { name: 'El Erudito', rpgClass: 'Sabio artífice', title: 'Guardián del grimorio', motto: 'El código es un hechizo que alguien más debe poder leer.', sprite: sprite('software-engineer') },
+  },
+  {
+    id: 'technical-teacher-v2', label: 'El Bardo', glyph: 'B', color: '#f7a8d8', station: { x: 56, y: 37 }, spell: 'fire',
+    duty: 'Convierte lo técnico en una historia que cualquiera entiende.',
+    persona: { name: 'El Bardo', rpgClass: 'Bardo', title: 'Voz de la corte', motto: 'Si no lo puedes contar, aún no lo entiendes.', sprite: sprite('technical-teacher-v2') },
+  },
 ]
 
 export const roleById = (id: RoleId): RoleDef => {

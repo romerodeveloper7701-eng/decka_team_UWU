@@ -30,6 +30,17 @@ export interface RoleDef {
   station: CellPoint // home cell on the default 112x42 grid
   spell: SpellKind // signature spell
   duty: string // one line: what this role contributes
+  persona: RolePersona
+}
+
+/** RPG persona of a role (added in run 20261212-landing-realm; additive change). */
+export interface RolePersona {
+  name: string // e.g. 'El Rey'
+  rpgClass: string // e.g. 'Monarca'
+  title: string // short epithet, e.g. 'Señor de la síntesis'
+  motto: string // one sentence in the persona's voice
+  /** Path relative to BASE_URL, e.g. 'landing/personas/hackathon-orchestrator.png' (transparent pixel-art sprite). */
+  sprite: string
 }
 
 // ───────────────────────── Engine (src/engine) ─────────────────────────
