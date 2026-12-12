@@ -379,6 +379,7 @@ function Live({ selected, onSelect }: { selected: RoleId; onSelect: (r: RoleId) 
               : <><p className="dim">// su tarea</p><p className="out-text">{role.duty}</p></>}
           </div>
           {mission && <a className="btn btn--line" href={`#/realm?q=${encodeURIComponent(mission)}`}>[ abrir esta misión en el mapa completo → ]</a>}
+          <a className="btn btn--line" href="#/realm?view=flujo">[ ver tu flujo como nodos → ]</a>
         </Box>
       </div>
       <p className="sr" aria-live="polite">{announce}</p>

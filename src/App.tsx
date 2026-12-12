@@ -6,6 +6,7 @@ import { ROLE_IDS } from './roles'
 import CanvasStage from './components/CanvasStage'
 import ConnectModal from './components/ConnectModal'
 import LinkModal from './components/LinkModal'
+import FlowView from './components/FlowView'
 import { Command, Log, Party, STATUS_LABEL, TopBar, type FeedItem } from './components/RealmUi'
 import { roleById } from './roles'
 import './styles.css'
@@ -41,6 +42,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
     try { return sessionStorage.getItem('ascii-agent-realm:connected') !== 'yes' } catch { return true }
   })
   const [selected, setSelected] = useState<RoleId>('hackathon-orchestrator')
+  const [view, setView] = useState<'map' | 'flow'>(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('view') === 'flujo' ? 'flow' : 'map')
   const [feed, setFeed] = useState<FeedItem[]>([])
   const feedIdRef = useRef(0)
   const [connectedTasks, setConnectedTasks] = useState(0)
@@ -221,10 +223,15 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   return <main className="rl">
     <TopBar mode={settings.mode} timeOfDay={settings.timeOfDay} connectedTasks={connectedTasks} engine={engine} onTime={setTime} onLink={() => setLinkOpen(true)} onModels={() => setModalOpen(true)} />
     <Party settings={settings} statuses={run.statuses} selected={selected} onSelect={setSelected} />
-    <section className="rl-world" aria-label="Mapa en tiempo real">
-      <div className="rl-panel rl-map">
-        <p className="rl-title rl-map-title" aria-hidden="true">MAPA <span>{run.prompt ? `misión: ${run.prompt}` : 'tiempo real'}</span></p>
+    <section className="rl-world" aria-label={view === 'map' ? 'Mapa en tiempo real' : 'Flujo de tus agentes'}>
+      <div className="rl-tabs" role="tablist" aria-label="Vista">
+        <button type="button" role="tab" aria-selected={view === 'map'} aria-controls="rl-view" onClick={() => setView('map')}>[ MAPA ]</button>
+        <button type="button" role="tab" aria-selected={view === 'flow'} aria-controls="rl-view" onClick={() => setView('flow')}>[ FLUJO ]</button>
+        <span className="rl-tabs-note">{run.prompt ? `misión: ${run.prompt}` : view === 'map' ? 'tus agentes en el mundo, en tiempo real' : 'cómo viaja tu misión entre agentes'}</span>
+      </div>
+      <div className="rl-panel rl-map" id="rl-view" role="tabpanel">
         <CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} />
+        {view === 'flow' && <FlowView settings={settings} statuses={run.statuses} running={running} synthesis={run.synthesis} connectedTasks={connectedTasks} selected={selected} onSelect={setSelected} onSettingsChange={changeSettings} onModels={() => setModalOpen(true)} />}
       </div>
       <Command onLaunch={launch} onStop={stop} running={running} disabled={!active} initialPrompt={queryPrompt} />
     </section>
