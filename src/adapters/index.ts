@@ -1,9 +1,8 @@
 import type {
-  ByokSession, ExecutionMode, ModelAdapter, PersistedSettings, RoleConfig, RoleId, RunEvent,
+  ByokSession, LocalMode, ModelAdapter, PersistedSettings, RoleConfig, RoleId, RunEvent,
   RunRequest, SpellKind,
 } from '../contracts'
 import { ROLE_IDS, ROLES } from '../roles'
-import { bus } from '../lib/bus'
 
 const SPELLS: Record<RoleId, SpellKind> = {
   'hackathon-orchestrator': 'pulse',
@@ -298,50 +297,9 @@ class ByokAdapter implements ModelAdapter {
   }
 }
 
-class DeskaAdapter implements ModelAdapter {
-  readonly mode = 'deska' as const
-  async run(req: RunRequest, emit: (e: RunEvent) => void): Promise<void> {
-    const roles = req.roles.map(({ role }) => role)
-    const outputs: Partial<Record<RoleId, string>> = {}
-    const finished = new Set<RoleId>()
-    let hasSynthesis = false
-    let externallyEnded = false
-    bus.emit({ type: 'run-started', runId: req.runId, prompt: req.prompt, roles })
-    await new Promise<void>((resolve) => {
-      const clean = () => {
-        unsubscribe()
-        req.signal.removeEventListener('abort', onAbort)
-      }
-      const onAbort = () => { clean(); resolve() }
-      const unsubscribe = bus.on((message) => {
-        if (message.type === 'run-ended' && message.runId === req.runId) {
-          externallyEnded = true
-          clean()
-          resolve()
-          return
-        }
-        if (message.type !== 'run-event' || message.runId !== req.runId) return
-        if (message.event.type === 'synthesis') hasSynthesis = true
-        if (message.event.type === 'chunk') outputs[message.event.role] = (outputs[message.event.role] ?? '') + message.event.text
-        if (message.event.type === 'done') { outputs[message.event.role] = message.event.output; finished.add(message.event.role) }
-        if (message.event.type === 'error') finished.add(message.event.role)
-        emit(message.event)
-        if (roles.every((role) => finished.has(role))) { clean(); resolve() }
-      })
-      req.signal.addEventListener('abort', onAbort, { once: true })
-      if (req.signal.aborted) onAbort()
-    })
-    if (!req.signal.aborted && !hasSynthesis) {
-      emit({ type: 'synthesis', text: localSynthesis(req.prompt, outputs) })
-    }
-    if (!externallyEnded) bus.emit({ type: 'run-ended', runId: req.runId })
-  }
-}
-
-export function createAdapter(mode: ExecutionMode, ctx: { byok: ByokSession | null }): ModelAdapter {
-  if (mode === 'byok') return new ByokAdapter(ctx.byok)
-  if (mode === 'deska') return new DeskaAdapter()
-  return new DemoAdapter()
+/** Deska missions have no adapter: agents advance them through the panel's MCP actions. */
+export function createAdapter(mode: LocalMode, ctx: { byok: ByokSession | null }): ModelAdapter {
+  return mode === 'byok' ? new ByokAdapter(ctx.byok) : new DemoAdapter()
 }
 
 export async function runDemoPreview(prompt: string, signal: AbortSignal, emit: (e: RunEvent) => void): Promise<void> {

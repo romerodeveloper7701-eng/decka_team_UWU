@@ -1,20 +1,14 @@
-import type { AgentStatus, DeskaBridge, PersistedSettings, RoleId, RunEvent, SpellKind } from '../contracts'
-import { bus } from '../lib/bus'
-import { ClosedRunIds } from '../lib/closed-run-ids'
+import type { DeskaBridge, Mission, MissionStore, PersistedSettings, RoleId } from '../contracts'
 import { isRoleId } from '../roles'
-import type { DeskaActionCall, DeskaSdk } from './types'
+import { MISSION_KEY, applyWrite, closeMission, createMission, expire, parseMission, readWorldState } from './mission'
+import type { DeskaActionCall, DeskaError, DeskaSdk } from './types'
 
 const SETTINGS_KEY = 'ascii-agent-realm/settings'
-const ROLE_STATUSES: readonly AgentStatus[] = ['idle', 'thinking', 'casting', 'done', 'error']
-const SPELL_KINDS: readonly SpellKind[] = ['bolt', 'fire', 'shield', 'forge', 'scroll', 'pulse']
 const PROVIDERS = ['claude', 'gemini', 'gpt', 'llama', 'deska-agent'] as const
 const MODES = ['demo', 'byok', 'deska'] as const
 const TIMES = ['day', 'night'] as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-const hasOnly = (value: Record<string, unknown>, allowed: readonly string[]) => Object.keys(value).every((key) => allowed.includes(key))
-const isStatus = (v: unknown): v is AgentStatus => typeof v === 'string' && ROLE_STATUSES.includes(v as AgentStatus)
-const isSpellKind = (v: unknown): v is SpellKind => typeof v === 'string' && SPELL_KINDS.includes(v as SpellKind)
 const isRole = (v: unknown): v is RoleId => isRoleId(v)
 
 function settingsOnly(value: unknown): PersistedSettings | null {
@@ -38,54 +32,109 @@ function settingsOnly(value: unknown): PersistedSettings | null {
 
 function invalid(error: 'invalid' | 'failed' | 'conflict' = 'invalid') { return { ok: false, error } }
 
-function actionEvent(call: DeskaActionCall, currentRunId: string | null, terminalRoles: Set<RoleId>): { event?: RunEvent; result?: unknown } {
-  if (!currentRunId) {
-    return { result: call.action === 'read_world_state' ? { running: false, roles: [] } : invalid('conflict') }
+const ANSWER_WITHIN_MS = 1500
+const POLL_MS = 1000
+
+interface MissionIo { get(): Promise<unknown>; set(mission: Mission): Promise<unknown> }
+
+/** Runs storage read-modify-writes one at a time inside this page. */
+function serialQueue() {
+  let tail: Promise<unknown> = Promise.resolve()
+  return <T>(task: () => Promise<T>): Promise<T> => {
+    const run = tail.then(task, task)
+    tail = run.catch(() => undefined)
+    return run
   }
-  const snapshot = bus.getSnapshot()
-  const active = snapshot?.mode === 'deska' && snapshot.run.runId === currentRunId
-  if (call.action === 'read_world_state') {
-    if (!active) return { result: { running: false, roles: [] } }
-    return { result: {
-      running: true, runId: currentRunId, prompt: snapshot.run.prompt?.slice(0, 2000) ?? '',
-      roles: snapshot.activeRoles.map(role => ({
-        role, status: snapshot.run.statuses[role] ?? 'idle', output: snapshot.run.outputs[role]?.slice(0, 1000) ?? '',
-      })),
-    } }
+}
+
+function withDeadline<T>(work: Promise<T>, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ANSWER_WITHIN_MS)
+    work.then((value) => { clearTimeout(timer); resolve(value) }, () => { clearTimeout(timer); resolve(fallback) })
+  })
+}
+
+const warnStorage = (error: unknown) => console.warn('[Deska] storage', (error as DeskaError | null)?.code ?? 'error')
+
+/**
+ * Mission state lives only in `io` (deska.storage, or memory when standalone). Every change is
+ * a serialized read-modify-write; subscribers hear local writes directly and other pages'
+ * writes through the SDK `storage` event plus polling while this page is visible.
+ */
+function createMissionStore(io: MissionIo, deska?: DeskaSdk) {
+  const serial = serialQueue()
+  const listeners = new Set<(mission: Mission | null) => void>()
+  let lastSeen = ''
+  const deliver = (raw: Mission | null) => {
+    const mission = raw && expire(raw, Date.now())
+    const seen = mission ? `${mission.runId}:${mission.revision}:${mission.lifecycle}` : 'none'
+    if (seen === lastSeen) return
+    lastSeen = seen
+    for (const listener of [...listeners]) {
+      try { listener(mission) } catch { /* keep other subscribers working */ }
+    }
   }
-  if (!isRecord(call.input)) return { result: invalid() }
-  const { runId, ...input } = call.input
-  if (!active || runId !== currentRunId) return { result: invalid('conflict') }
-  if (!isRole(input.role) || !snapshot.activeRoles.includes(input.role)) return { result: invalid() }
-  if (terminalRoles.has(input.role)) return { result: invalid('conflict') }
-  switch (call.action) {
-    case 'assign_role_status': {
-      if (!hasOnly(input, ['role', 'status', 'note']) || !isRole(input.role) || !isStatus(input.status) || (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > 4000))) return { result: invalid() }
-      if (input.status === 'done') return { event: { type: 'done', role: input.role, output: input.note ?? '' }, result: { ok: true } }
-      if (input.status === 'error') return { event: { type: 'error', role: input.role, message: input.note ?? 'El rol terminó con error.' }, result: { ok: true } }
-      return { event: { type: 'status', role: input.role, status: input.status, ...(input.note === undefined ? {} : { note: input.note }) }, result: { ok: true } }
-    }
-    case 'trigger_agent_spell': {
-      if (!hasOnly(input, ['role', 'kind', 'target']) || !isRole(input.role) || (input.kind !== undefined && !isSpellKind(input.kind)) || (input.target !== undefined && !isRole(input.target))) return { result: invalid() }
-      if (input.target !== undefined && !snapshot.activeRoles.includes(input.target)) return { result: invalid() }
-      if (input.target !== undefined && terminalRoles.has(input.target)) return { result: invalid('conflict') }
-      return { event: { type: 'spell', role: input.role, ...(input.kind === undefined ? {} : { kind: input.kind }), ...(input.target === undefined ? {} : { target: input.target }) }, result: { ok: true } }
-    }
-    case 'publish_agent_output': {
-      if (!hasOnly(input, ['role', 'text', 'final']) || !isRole(input.role) || typeof input.text !== 'string' || input.text.length > 4000 || (input.final !== undefined && typeof input.final !== 'boolean')) return { result: invalid() }
-      return { event: input.final
-        ? { type: 'done', role: input.role, output: input.text }
-        : { type: 'chunk', role: input.role, text: input.text }, result: { ok: true } }
-    }
-    default: return { result: invalid() }
+  const read = async () => parseMission(await io.get())
+  const refresh = () => serial(read).then(deliver, warnStorage)
+  const write = async (mission: Mission) => {
+    await io.set(mission)
+    deliver(mission)
+    return mission
   }
+
+  let poll: ReturnType<typeof setInterval> | null = null
+  const setPolling = (on: boolean) => {
+    if (on && poll === null && listeners.size) { poll = setInterval(() => void refresh(), POLL_MS); void refresh() }
+    if ((!on || !listeners.size) && poll !== null) { clearInterval(poll); poll = null }
+  }
+  let visible = deska ? deska.visible !== false && deska.place !== 'connector' : true
+  if (deska) {
+    deska.on('storage', ({ key, value, large }) => {
+      if (key !== MISSION_KEY || !listeners.size) return
+      if (large || value === undefined) void refresh()
+      else deliver(parseMission(value))
+    })
+    deska.on('visibility', ({ visible: next }) => { visible = next; setPolling(visible) })
+  }
+
+  const store: MissionStore = {
+    load: () => serial(read).then((mission) => mission && expire(mission, Date.now())),
+    start: ({ runId, prompt, roles, timeoutMs }) => serial(() => write(createMission(runId, prompt, roles, Date.now(), timeoutMs))),
+    close: (runId, lifecycle) => serial(async () => {
+      const mission = await read()
+      if (!mission || mission.runId !== runId || !mission.running) return mission
+      return write(closeMission(mission, lifecycle, Date.now()))
+    }),
+    subscribe(cb) {
+      listeners.add(cb)
+      lastSeen = ''
+      setPolling(visible)
+      if (!poll) void refresh()
+      return () => { listeners.delete(cb); setPolling(visible) }
+    },
+  }
+
+  /** Answers one agent call; never rejects. */
+  const handle = ({ callId, action, input }: DeskaActionCall): Promise<unknown> => {
+    if (action === 'read_world_state') {
+      if (isRecord(input) && Object.keys(input).length === 0) {
+        return withDeadline(serial(read).then((mission) => readWorldState(mission, Date.now())), { running: false, roles: [] })
+      }
+      return Promise.resolve(invalid())
+    }
+    return withDeadline(serial(async () => {
+      const stored = await read()
+      const { mission, result } = applyWrite(stored, callId, action, input, Date.now())
+      if (mission && mission !== stored) await write(mission)
+      return result
+    }).catch((error: unknown) => { warnStorage(error); return invalid('failed') }), invalid('failed'))
+  }
+
+  return { store, handle }
 }
 
 export function initDeskaBridge(): DeskaBridge {
   const deska: DeskaSdk | undefined = typeof window === 'undefined' ? undefined : window.deska
-  let currentRunId: string | null = null
-  const terminalRoles = new Set<RoleId>()
-  const closedRunIds = new ClosedRunIds()
   let taskCount = deska?.init?.agent?.tasks ?? 0
   const connectionListeners = new Set<(tasks: number) => void>()
   const publishConnection = (tasks: number) => {
@@ -94,43 +143,25 @@ export function initDeskaBridge(): DeskaBridge {
       try { listener(taskCount) } catch { /* Keep other subscribers working. */ }
     }
   }
-  const unsubscribeBus = bus.on((message) => {
-    if (message.type === 'run-started') {
-      if (message.runId === currentRunId || closedRunIds.has(message.runId) || currentRunId !== null) return
-      queueMicrotask(() => {
-        if (currentRunId !== null || closedRunIds.has(message.runId)) return
-        const snapshot = bus.getSnapshot()
-        if (snapshot?.mode !== 'deska' || snapshot.run.runId !== message.runId) return
-        currentRunId = message.runId
-        terminalRoles.clear()
-      })
-    }
-    if (message.type === 'run-event' && message.runId === currentRunId && (message.event.type === 'done' || message.event.type === 'error')) terminalRoles.add(message.event.role)
-    if (message.type === 'run-ended') {
-      closedRunIds.add(message.runId)
-      if (currentRunId === message.runId) {
-        currentRunId = null
-        terminalRoles.clear()
-      }
-    }
-  })
-  void unsubscribeBus // the bridge lifetime matches the panel lifetime
-
-  const fallbackStorage = {
-    async load(): Promise<PersistedSettings | null> {
-      try {
-        const raw = localStorage.getItem(SETTINGS_KEY)
-        return raw ? settingsOnly(JSON.parse(raw)) : null
-      } catch { return null }
-    },
-    async save(settings: PersistedSettings): Promise<void> {
-      const clean = settingsOnly(settings)
-      if (clean) localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean))
-    },
-  }
+  const onConnection = (cb: (tasks: number) => void) => { connectionListeners.add(cb); return () => { connectionListeners.delete(cb) } }
 
   if (!deska) {
-    return { available: false, place: null, ready: Promise.resolve(), storage: fallbackStorage, connectedTasks: () => 0, onConnection(cb) { connectionListeners.add(cb); return () => connectionListeners.delete(cb) } }
+    // Standalone dev page: settings may use localStorage; the mission stays in memory only.
+    let memory: Mission | null = null
+    const { store } = createMissionStore({ get: async () => memory, set: async (mission) => { memory = mission } })
+    const fallbackStorage = {
+      async load(): Promise<PersistedSettings | null> {
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY)
+          return raw ? settingsOnly(JSON.parse(raw)) : null
+        } catch { return null }
+      },
+      async save(settings: PersistedSettings): Promise<void> {
+        const clean = settingsOnly(settings)
+        if (clean) localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean))
+      },
+    }
+    return { available: false, place: null, ready: Promise.resolve(), storage: fallbackStorage, missions: store, connectedTasks: () => 0, onConnection }
   }
 
   const storage = {
@@ -144,23 +175,15 @@ export function initDeskaBridge(): DeskaBridge {
       await deska.storage.set(SETTINGS_KEY, clean)
     },
   }
+  const { store, handle } = createMissionStore({
+    get: () => deska.storage.get(MISSION_KEY),
+    set: (mission) => deska.storage.set(MISSION_KEY, mission),
+  }, deska)
 
-  // Register actions before ready(): connector instances may exist to answer their startup call.
-  deska.on('agent.action', async ({ callId, action, input }) => {
-    let result: unknown
-    let event: RunEvent | undefined
-    try {
-      const actionResult = actionEvent({ callId, action, input }, currentRunId, terminalRoles)
-      result = actionResult.result
-      event = actionResult.event
-      if (event) {
-        if (event.type === 'done' || event.type === 'error') terminalRoles.add(event.role)
-        bus.emit({ type: 'run-event', runId: currentRunId, event })
-      }
-    } catch {
-      result = invalid()
-    }
-    try { await deska.agent.respond(callId, result === undefined ? invalid() : result) } catch { console.warn('[Deska] Respuesta rechazada', action) }
+  // Register actions before ready(): connector instances exist to answer their startup call.
+  deska.on('agent.action', async (call) => {
+    const result = await handle(call)
+    try { await deska.agent.respond(call.callId, result) } catch (error) { console.warn('[Deska] respuesta rechazada', call.action, (error as DeskaError | null)?.code ?? 'error') }
   })
   deska.on('agent.connected', ({ tasks }) => publishConnection(tasks))
   publishConnection(deska.init?.agent?.tasks ?? 0)
@@ -168,12 +191,5 @@ export function initDeskaBridge(): DeskaBridge {
     if (init?.agent?.tasks !== undefined) publishConnection(init.agent.tasks)
   }).then(() => undefined, () => undefined)
 
-  return {
-    available: true,
-    place: deska.place ?? null,
-    ready,
-    storage,
-    connectedTasks: () => taskCount,
-    onConnection(cb) { connectionListeners.add(cb); return () => connectionListeners.delete(cb) },
-  }
+  return { available: true, place: deska.place ?? null, ready, storage, missions: store, connectedTasks: () => taskCount, onConnection }
 }

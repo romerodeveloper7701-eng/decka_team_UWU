@@ -24,9 +24,12 @@ export default function Root({ bridge }: { bridge: DeskaBridge }) {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  if (!connector && !realm) return <Landing bridge={bridge} />
+  // The hidden connector page only answers MCP calls; the bridge does that without any UI.
+  if (connector) return null
+  // Leaving the realm unmounts App, but the mission lives in deska.storage and rehydrates on return.
+  if (!realm) return <Landing bridge={bridge} />
   return (
-    <Suspense fallback={connector ? null : <p role="status" style={{ padding: 24 }}>Invocando el reino…</p>}>
+    <Suspense fallback={<p role="status" style={{ padding: 24 }}>Invocando el reino…</p>}>
       <App bridge={bridge} />
     </Suspense>
   )

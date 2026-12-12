@@ -162,16 +162,69 @@ export interface ModelAdapter {
 }
 
 /** Implemented in src/adapters/index.ts:
- *  export function createAdapter(mode: ExecutionMode, ctx: { byok: ByokSession | null }): ModelAdapter
+ *  export function createAdapter(mode: LocalMode, ctx: { byok: ByokSession | null }): ModelAdapter
  *  export function defaultSettings(): PersistedSettings
- *  'deska' adapter: publishes the run on the bus (bus.emit({type:'run-started',...})) and then
- *  relays RunEvents that arrive on the bus from the Deska bridge until every active role is
- *  'done'/'error' (then synthesizes) or the signal aborts. */
+ *  'deska' has no adapter: the panel never launches agents. A Deska mission lives in
+ *  deska.storage (see Mission) and is advanced only by agents through panel actions. */
+export type LocalMode = Exclude<ExecutionMode, 'deska'>
 
 // ───────────────────────── Deska bridge (src/deska) ─────────────────────────
 export interface SettingsStore {
   load(): Promise<PersistedSettings | null>
   save(s: PersistedSettings): Promise<void>
+}
+
+export type MissionLifecycle = 'running' | 'completed' | 'cancelled' | 'timed_out'
+
+export interface MissionRole {
+  role: RoleId
+  status: AgentStatus
+  /** Concatenated publish_agent_output chunks (never erased by a status change). */
+  partial: string
+  /** Last note sent with assign_role_status (kept when a later call omits it). */
+  note: string
+  /** Final text (publish_agent_output final, or done/error note); '' until final. */
+  output: string
+  final: boolean
+  updatedAt: number
+}
+
+export type MissionLogEntry =
+  | { seq: number; type: 'status'; role: RoleId; status: AgentStatus; note?: string }
+  | { seq: number; type: 'done'; role: RoleId }
+  | { seq: number; type: 'error'; role: RoleId; message: string }
+  | { seq: number; type: 'spell'; role: RoleId; kind?: SpellKind; target?: RoleId }
+  | { seq: number; type: 'closed'; lifecycle: Exclude<MissionLifecycle, 'running'> }
+
+/** Active Deska mission. deska.storage is its only source of truth (panel + connector). */
+export interface Mission {
+  schemaVersion: 1
+  /** Increments on every write. */
+  revision: number
+  runId: string
+  prompt: string
+  running: boolean
+  lifecycle: MissionLifecycle
+  roles: MissionRole[]
+  /** Real final text published by the orchestrator role, or null. Never synthesized locally. */
+  output: string | null
+  /** Idempotency: result already answered per callId (bounded, oldest dropped). */
+  acks: Record<string, unknown>
+  /** Recent events for the visible panel's feed (bounded; chunks live in roles[].partial). */
+  log: MissionLogEntry[]
+  createdAt: number
+  updatedAt: number
+  deadlineAt: number
+}
+
+export interface MissionStore {
+  load(): Promise<Mission | null>
+  /** Panel only: replaces the stored mission with a new running one. */
+  start(input: { runId: string; prompt: string; roles: RoleId[]; timeoutMs: number }): Promise<Mission>
+  /** Panel only: closes the mission if it is still running with this runId. */
+  close(runId: string, lifecycle: 'cancelled' | 'timed_out'): Promise<Mission | null>
+  /** Delivers stored changes (storage events + polling while the page is visible). */
+  subscribe(cb: (mission: Mission | null) => void): () => void
 }
 
 export interface DeskaBridge {
@@ -181,38 +234,23 @@ export interface DeskaBridge {
   readonly place: string | null
   /** Resolves after deska.ready() (immediately when standalone). */
   readonly ready: Promise<void>
-  readonly storage: SettingsStore // deska.storage, fallback localStorage
+  /** deska.storage; standalone keeps settings in localStorage (never mission state). */
+  readonly storage: SettingsStore
+  /** deska.storage; standalone keeps the mission in memory only. */
+  readonly missions: MissionStore
   /** SDK 8 reports panel MCP permission (0/1), not a count of agents. */
   connectedTasks(): number
   onConnection(cb: (tasks: number) => void): () => void
 }
 
-/** Implemented in src/deska/bridge.ts:
+/** Implemented in src/deska/bridge.ts (+ src/deska/mission.ts):
  *  export function initDeskaBridge(): DeskaBridge
  *  Must register deska.on('agent.action', ...) BEFORE awaiting deska.ready().
- *  Actions (declared in public/panel.json -> agent.actions):
- *   - assign_role_status {role, status, note?}  -> bus RunEvent 'status'
- *   - trigger_agent_spell {role, kind?, target?} -> bus RunEvent 'spell'
- *   - publish_agent_output {role, text, final?}  -> bus RunEvent 'chunk' (or 'done' when final)
- *   - read_world_state {}                         -> bus.getSnapshot()
- *  Answer every call with deska.agent.respond(callId, result). Validate input strictly
- *  (role in ROLE_IDS, enums, text <= 4000 chars); invalid -> respond with {ok:false,error}. */
-
-// ───────────────────────── Bus (src/lib/bus.ts, orchestrator-owned) ─────────────────────────
-export type BusMessage =
-  | { type: 'run-event'; runId: string | null; event: RunEvent }
-  | { type: 'run-started'; runId: string; prompt: string; roles: RoleId[] }
-  | { type: 'run-ended'; runId: string }
-
-export interface WorldSnapshot {
-  world: WorldState | null // null in connector mode
-  run: {
-    runId: string | null
-    prompt: string | null
-    statuses: Partial<Record<RoleId, AgentStatus>>
-    outputs: Partial<Record<RoleId, string>>
-    synthesis: string | null
-  }
-  activeRoles: RoleId[]
-  mode: ExecutionMode
-}
+ *  Every action is a read-modify-write of the Mission in deska.storage (serialized per page,
+ *  idempotent per callId) answered with deska.agent.respond(callId, result):
+ *   - assign_role_status {runId, role, status, note?}  (no note -> keeps partial and note)
+ *   - trigger_agent_spell {runId, role, kind?, target?}
+ *   - publish_agent_output {runId, role, text, final?} (chunk -> partial; final -> output)
+ *   - read_world_state {} -> {running, runId?, prompt?, roles[{role,status,output}]}
+ *  Invalid input -> {ok:false,error:'invalid'}; stale/closed/terminal -> 'conflict';
+ *  storage failure -> 'failed'. */
