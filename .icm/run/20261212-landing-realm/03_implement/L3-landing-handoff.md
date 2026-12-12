@@ -48,3 +48,15 @@
 ## Falta
 - L2: el glifo `✦` y, si se quiere más densidad, celdas y figuras configurables.
 - L2: el p95 de render del intro ya estaba por encima de 6 ms; no lo medí de nuevo.
+
+## R6 — remediación (hallazgos del orquestador)
+
+Sustituye lo dicho arriba sobre: hero (aclarado de imágenes, filtro CSS, chispa SVG, arranque en 0,30), retrato ASCII desplegado y lint.
+
+- Hero: lienzo de `min(92vw,1400px) × 62svh` (≤900 px: `100vw × 52svh`); cede altura solo si el texto no cabe (1280×720: 408 px). Wordmark `min(8.1cqi, 8.4svh)`, constante en todo el intro; frase, párrafo (también a 720 px de alto) y botón en la primera pantalla. El motor nuevo normaliza el contraste y dibuja su chispa: se quitaron `lift()`, el filtro, `HERO_PALETTE` y el SVG. Progreso 0..1 directo.
+- Corte: retrato fijo de 168×168 (112×112 en ≤900 px), `overflow:hidden`; el canvas mide lo mismo.
+- Espaciado: `--gap` = `clamp(120px, 8.5vw, 144px)`. Teselas móviles rellenas; la tecla D ya no se corta en escritorio.
+- Cómo se juega: escena en la mitad derecha completa (`cover`); panel abierto `flex-grow: 8`. El sprite de la Arquera sigue en `contain`.
+- Gate: `pnpm build` pasa. `inspect.mjs`: 0 FAIL, 2 WARN (`no-footage`, `ragged-edges`). `lint.mjs src/landing`: 3 FAIL, todos `ui-monospace` en `ascii/index.ts` (texto ASCII de canvas, motor L2); 0 en L3.
+- Verificado sin solapes ni desborde en 1440×900, 1280×720, 768×1024 y 390×844; movimiento reducido estable. Capturas en `.taste-skill/inspect/r6/`.
+- Pendiente (L2): en móvil las manos ocupan poca altura y salen cortadas por los lados; el Rey no llena el ancho del lienzo.

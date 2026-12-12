@@ -17,3 +17,18 @@
 
 - `pnpm typecheck` pasa. El tipado aislado de `index.ts` y `react.tsx` también pasó. Durante el trabajo hubo una corrida global transitoria con archivos L3/L4 aún incompletos; no se editaron esos archivos.
 - Prueba temporal en Chromium con canvas de 1200×800 CSS, DPR 1.25 e imágenes sintéticas en memoria. Instrumenté el tiempo síncrono agregado de `fillText` durante 50 frames: mediana **3.9 ms**, p95 **7.7 ms**, máximo **8.3 ms**. El intervalo completo mediano entre actualizaciones y el siguiente RAF fue 16.9 ms y mezcla espera del refresco; no es tiempo puro de render. La medición varía según máquina y densidad del sprite; el p95 no alcanza el objetivo de 6 ms en esta corrida.
+
+
+## R5 — Remediación ASCII y verificación real
+
+- El canvas usa contexto con alfa y repinta el fondo en cada cuadro, eliminando el antialiasing LCD coloreado. La rampa de caracteres es ordenada por luminancia; el contraste se normaliza por imagen entre percentiles 2–98 del primer plano, con gamma y negros vacíos. La selección del glifo queda fija para cada celda resuelta; el hash se reserva para reveal y destinos deterministas.
+- La rejilla se calcula en píxeles CSS por `ResizeObserver` y conserva celdas de ~6,9 px en escritorio / ~5 px en móvil. Las manos entran desde los bordes y convergen; entre 0,52–0,72 sus celdas viajan hacia celdas visibles del Rey. La chispa es una ráfaga radial ASCII dorada. El busto llega a ~90% del alto del canvas. `reducedMotion` dibuja el Rey final.
+- `AsciiImageCanvas` fija el canvas al 100% de la caja padre, limita `cols`, centra el contenido con `contain` y conserva los colores de origen de los sprites transparentes.
+- Verificación en Chromium con build de producción, fuentes WebP reales, viewport 1440×900: tiempo síncrono mediano de un callback de dibujo **5,1 ms** durante la dispersión; p95 **8,0 ms**. Se agruparon las solicitudes en un único RAF y se quitó el segundo dibujo al resolver `ready`.
+- `pnpm typecheck` y `pnpm build` pasan. Capturas de Chromium a progreso 0, 0,3, 0,47, 0,6 y 1, en 1440×900 y 390×844: `.taste-skill/r5/hero-desktop-p0.png`, `hero-desktop-p0-3.png`, `hero-desktop-p0-47.png`, `hero-desktop-p0-6.png`, `hero-desktop-p1.png`; `hero-mobile-p0.png`, `hero-mobile-p0-3.png`, `hero-mobile-p0-47.png`, `hero-mobile-p0-6.png`, `hero-mobile-p1.png`.
+## R7 — Figura, contraste y composición del Rey
+
+- Se separa el fondo con una máscara de píxeles casi negros (<6/255) conectados al borde; la máscara y el recorte al bounding box se cachean por imagen. El remuestreo calcula percentiles 1–99 solo sobre figura, aplica un unsharp local suave y asigna glifo a cada celda de figura; la tinta mantiene alpha mínimo 0,35. Se cubren también las manos.
+- El Rey se ajusta al 90% del alto disponible tras recortar márgenes. La rejilla usa pitch de 6 px en escritorio y 5 px en móvil. Al terminar la formación se reutilizan capas de tinta y corona; el cuadro final se compone con `drawImage` en lugar de volver a emitir cada glifo.
+- `pnpm typecheck` y `pnpm build` pasan. Preview Chromium en 1440×900 y 390×844, con progreso 0,3, 0,47 y 1. Se comprobó que `fillText` no recibe `undefined` y la consola quedó limpia.
+- Capturas: `.taste-skill/r7/hero-desktop-p0-3.png`, `hero-desktop-p0-47.png`, `hero-desktop-p1.png`; `.taste-skill/r7/hero-mobile-p0-3.png`, `hero-mobile-p0-47.png`, `hero-mobile-p1.png`.

@@ -3,8 +3,6 @@ import type { AsciiPalette } from './ascii/contract'
 
 export const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`
 
-// El lienzo del hero pasa por brightness(1.45) contrast(1.1): este fondo queda igual al de la página.
-export const HERO_PALETTE: AsciiPalette = { background: '#101110', ink: '#ffffff', accent: '#f1c96b' }
 export const PALETTE: AsciiPalette = { background: '#0d0e0c', ink: '#ecebe7', accent: '#f1c96b' }
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
