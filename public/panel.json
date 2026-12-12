@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "id": "ascii-agent-realm",
+  "name": "ASCII Agent Realm",
+  "version": "0.1.0",
+  "description": "Un mundo ASCII donde agentes colaboran en paralelo.",
+  "author": "Deskathon",
+  "icon": "icon.svg",
+  "category": "other",
+  "permissions": ["agent"],
+  "network": [],
+  "sdk": 8,
+  "contributes": {
+    "panel": {
+      "entry": "index.html",
+      "scope": "workspace",
+      "size": { "width": 1120, "height": 700 }
+    }
+  },
+  "agent": {
+    "summary": "Coordina agentes en un reino ASCII: cambia el estado de sus roles, lanza hechizos, publica aportes y consulta el estado del mundo.",
+    "actions": [
+      {
+        "name": "assign_role_status",
+        "description": "Actualiza el estado de un rol y añade una nota opcional.",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": {
+            "role": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
+            "status": { "type": "string", "enum": ["idle", "thinking", "casting", "done", "error"] },
+            "note": { "type": "string", "maxLength": 4000 }
+          },
+          "required": ["role", "status"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "trigger_agent_spell",
+        "description": "Lanza un hechizo de un rol, con tipo y objetivo opcionales.",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": {
+            "role": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
+            "kind": { "type": "string", "enum": ["bolt", "fire", "shield", "forge", "scroll", "pulse"] },
+            "target": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] }
+          },
+          "required": ["role"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "publish_agent_output",
+        "description": "Publica un fragmento de salida o marca la salida final de un rol.",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": {
+            "role": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
+            "text": { "type": "string", "maxLength": 4000 },
+            "final": { "type": "boolean" }
+          },
+          "required": ["role", "text"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "read_world_state",
+        "description": "Lee el estado actual del mundo, los roles y la ejecución.",
+        "kind": "read",
+        "input": { "type": "object", "properties": {}, "additionalProperties": false },
+        "output": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "properties": {
+                "world": { "type": ["object", "null"] },
+                "run": { "type": "object" },
+                "activeRoles": { "type": "array", "items": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] } },
+                "mode": { "type": "string", "enum": ["demo", "byok", "deska"] }
+              },
+              "required": ["world", "run", "activeRoles", "mode"]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

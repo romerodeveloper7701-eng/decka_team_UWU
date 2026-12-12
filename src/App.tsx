@@ -1,5 +1,207 @@
-// STUB — replaced by slice S3 (UI). Props are frozen: { bridge: DeskaBridge }.
-import type { DeskaBridge } from './contracts'
-export default function App(_props: { bridge: DeskaBridge }) {
-  return null
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AgentStatus, ByokSession, DeskaBridge, ExecutionMode, PersistedSettings, RoleId, RunEvent, TimeOfDay, WorldEngine, WorldSnapshot } from './contracts'
+import { createAdapter, defaultSettings } from './adapters'
+import { bus } from './lib/bus'
+import { ROLE_IDS } from './roles'
+import CanvasStage from './components/CanvasStage'
+import Hud from './components/Hud'
+import ConnectModal from './components/ConnectModal'
+import CommandBar from './components/CommandBar'
+import OutputPanel from './components/OutputPanel'
+import './styles.css'
+
+type RunState = { runId: string | null; prompt: string | null; statuses: Partial<Record<RoleId, AgentStatus>>; outputs: Partial<Record<RoleId, string>>; synthesis: string | null }
+
+const EMPTY_RUN = (): RunState => ({ runId: null, prompt: null, statuses: {}, outputs: {}, synthesis: null })
+
+function fallbackSettings(): PersistedSettings {
+  return {
+    version: 1, mode: 'demo', timeOfDay: 'day', byokBaseUrl: 'https://openrouter.ai/api/v1',
+    roles: [
+      { role: 'hackathon-orchestrator', active: true, provider: 'gpt', model: 'gpt-4o-mini' },
+      { role: 'independent-validator', active: true, provider: 'gemini', model: 'gemini-2.0-flash' },
+      { role: 'personal-orchestrator', active: true, provider: 'claude', model: 'claude-3-5-sonnet' },
+      { role: 'security-analyst', active: true, provider: 'llama', model: 'llama3.3' },
+      { role: 'software-engineer', active: true, provider: 'gpt', model: 'gpt-4o' },
+      { role: 'technical-teacher-v2', active: true, provider: 'deska-agent', model: 'deska-agent' },
+    ],
+  }
+}
+
+export default function App({ bridge }: { bridge: DeskaBridge }) {
+  const [settings, setSettings] = useState<PersistedSettings | null>(null)
+  const [apiKey, setApiKey] = useState('')
+  const [modalOpen, setModalOpen] = useState(() => {
+    try { return sessionStorage.getItem('ascii-agent-realm:connected') !== 'yes' } catch { return true }
+  })
+  const [connectedTasks, setConnectedTasks] = useState(0)
+  const [engine, setEngine] = useState<WorldEngine | null>(null)
+  const [run, setRun] = useState<RunState>(EMPTY_RUN)
+  const [running, setRunning] = useState(false)
+
+  const engineRef = useRef<WorldEngine | null>(null)
+  const runRef = useRef<RunState>(EMPTY_RUN())
+  const runIdRef = useRef<string | null>(null)
+  const modeRef = useRef<ExecutionMode>('demo')
+  const activeRolesRef = useRef<RoleId[]>(ROLE_IDS.slice())
+  const pendingEventsRef = useRef<RunEvent[]>([])
+  const flushTimerRef = useRef<number | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const keyRef = useRef('')
+  const readyRef = useRef(false)
+
+  const publishRun = useCallback((next: RunState) => { runRef.current = next; setRun(next) }, [])
+  const onEngine = useCallback((value: WorldEngine | null) => { engineRef.current = value; setEngine(value) }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try { await bridge.ready } catch { /* standalone bridges may resolve immediately */ }
+      let loaded: PersistedSettings | null = null
+      try { loaded = await bridge.storage.load() } catch { /* use session defaults when storage is unavailable */ }
+      if (!loaded) {
+        try { loaded = defaultSettings() } catch { loaded = fallbackSettings() }
+      }
+      if (cancelled) return
+      modeRef.current = loaded.mode
+      activeRolesRef.current = loaded.roles.filter((item) => item.active).map((item) => item.role)
+      setSettings(loaded)
+      readyRef.current = true
+    })()
+    return () => { cancelled = true }
+  }, [bridge])
+
+  useEffect(() => {
+    setConnectedTasks(bridge.connectedTasks())
+    return bridge.onConnection((tasks) => setConnectedTasks(tasks))
+  }, [bridge])
+
+  const flushEvents = useCallback(() => {
+    flushTimerRef.current = null
+    const events = pendingEventsRef.current.splice(0)
+    if (!events.length) return
+    const next: RunState = { ...runRef.current, statuses: { ...runRef.current.statuses }, outputs: { ...runRef.current.outputs } }
+    for (const event of events) {
+      if (event.type === 'status') next.statuses[event.role] = event.status
+      else if (event.type === 'chunk') next.outputs[event.role] = (next.outputs[event.role] ?? '') + event.text
+      else if (event.type === 'done') { next.statuses[event.role] = 'done'; next.outputs[event.role] = event.output }
+      else if (event.type === 'error') { next.statuses[event.role] = 'error'; next.outputs[event.role] = event.message }
+      else if (event.type === 'synthesis') { next.synthesis = event.text; next.statuses['hackathon-orchestrator'] = 'done' }
+    }
+    publishRun(next)
+  }, [publishRun])
+
+  const receiveEvent = useCallback((event: RunEvent) => {
+    if (event.type === 'status') {
+      engineRef.current?.setAgentStatus(event.role, event.status)
+      if (event.status === 'casting') engineRef.current?.castAgentSpell(event.role)
+    } else if (event.type === 'spell') {
+      engineRef.current?.castAgentSpell(event.role, { kind: event.kind, target: event.target })
+    } else if (event.type === 'done') {
+      engineRef.current?.setAgentStatus(event.role, 'done')
+    } else if (event.type === 'error') {
+      engineRef.current?.setAgentStatus(event.role, 'error')
+    } else if (event.type === 'synthesis') {
+      engineRef.current?.setAgentStatus('hackathon-orchestrator', 'done')
+    }
+    pendingEventsRef.current.push(event)
+    if (flushTimerRef.current === null) flushTimerRef.current = window.setTimeout(flushEvents, 50)
+  }, [flushEvents])
+
+  useEffect(() => {
+    const off = bus.on((message) => {
+      if (message.type === 'run-started') {
+        runIdRef.current = message.runId
+        const statuses: Partial<Record<RoleId, AgentStatus>> = {}
+        for (const role of message.roles) statuses[role] = 'thinking'
+        publishRun({ runId: message.runId, prompt: message.prompt, statuses, outputs: {}, synthesis: null })
+        setRunning(true)
+      } else if (message.type === 'run-event' && (message.runId === null || message.runId === runIdRef.current)) {
+        // A local DeskaAdapter run already relays bus events through its emit(); only handle
+        // events here when no local adapter is relaying them (external Deska-driven activity).
+        if (abortRef.current && modeRef.current === 'deska') return
+        receiveEvent(message.event)
+      } else if (message.type === 'run-ended' && message.runId === runIdRef.current) {
+        setRunning(false)
+      }
+    })
+    return () => {
+      off()
+      if (flushTimerRef.current !== null) window.clearTimeout(flushTimerRef.current)
+      bus.setSnapshotProvider(null)
+    }
+  }, [publishRun, receiveEvent])
+
+  useEffect(() => {
+    bus.setSnapshotProvider((): WorldSnapshot => ({
+      world: bridge.place === 'connector' ? null : (() => { try { return engineRef.current?.getState() ?? null } catch { return null } })(),
+      run: { ...runRef.current, statuses: { ...runRef.current.statuses }, outputs: { ...runRef.current.outputs } },
+      activeRoles: [...activeRolesRef.current], mode: modeRef.current,
+    }))
+    return () => bus.setSnapshotProvider(null)
+  }, [bridge])
+
+  const changeSettings = useCallback((next: PersistedSettings) => {
+    setSettings(next)
+    modeRef.current = next.mode
+    const active = next.roles.filter((item) => item.active).map((item) => item.role)
+    activeRolesRef.current = active
+    for (const role of ROLE_IDS) engineRef.current?.setRoleActive(role, active.includes(role))
+    if (readyRef.current) void bridge.storage.save(next).catch(() => undefined)
+  }, [bridge])
+
+  const changeApiKey = useCallback((value: string) => { keyRef.current = value; setApiKey(value) }, [])
+
+  const launch = useCallback((prompt: string) => {
+    if (!settings || running) return
+    const roles = settings.roles.filter((item) => item.active)
+    if (!roles.length) return
+    const runId = globalThis.crypto?.randomUUID?.() ?? `realm-${Date.now()}-${Math.random().toString(16).slice(2)}`
+    const controller = new AbortController()
+    abortRef.current = controller
+    runIdRef.current = runId
+    const statuses: Partial<Record<RoleId, AgentStatus>> = {}
+    roles.forEach((item) => { statuses[item.role] = 'thinking'; engineRef.current?.setAgentStatus(item.role, 'thinking') })
+    publishRun({ runId, prompt, statuses, outputs: {}, synthesis: null })
+    setRunning(true)
+    const byok: ByokSession | null = settings.mode === 'byok' ? { baseUrl: settings.byokBaseUrl, apiKey: keyRef.current } : null
+    try {
+      const adapter = createAdapter(settings.mode, { byok })
+      void adapter.run({ runId, prompt, roles, signal: controller.signal }, receiveEvent).catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        const message = error instanceof Error ? error.message : 'No se pudo ejecutar la consigna.'
+        receiveEvent({ type: 'error', role: 'hackathon-orchestrator', message })
+      }).finally(() => { if (runIdRef.current === runId) { setRunning(false); abortRef.current = null } })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'El adaptador no está disponible todavía.'
+      receiveEvent({ type: 'error', role: 'hackathon-orchestrator', message })
+      setRunning(false)
+    }
+  }, [publishRun, receiveEvent, running, settings])
+
+  const stop = useCallback(() => { abortRef.current?.abort(); abortRef.current = null; setRunning(false) }, [])
+  const closeModal = useCallback(() => {
+    setModalOpen(false)
+    try { sessionStorage.setItem('ascii-agent-realm:connected', 'yes') } catch { /* session storage can be blocked in embedded contexts */ }
+  }, [])
+  const setTime = useCallback((time: TimeOfDay) => {
+    if (!settings) return
+    engineRef.current?.setTimeOfDay(time)
+    changeSettings({ ...settings, timeOfDay: time })
+  }, [changeSettings, settings])
+
+  useEffect(() => () => abortRef.current?.abort(), [])
+
+  // Connector instances stay headless while retaining bus, run, and snapshot behavior.
+  if (bridge.place === 'connector') return null
+  if (!settings) return <main className="app-shell app-loading"><span className="loading-sigil">✳</span><span>Invocando el reino…</span></main>
+
+  return <main className="app-shell">
+    <Hud mode={settings.mode} timeOfDay={settings.timeOfDay} onTimeChange={setTime} onConnect={() => setModalOpen(true)} connectedTasks={connectedTasks} engine={engine} />
+    <div className="realm-layout">
+      <section className="world-column"><CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} /><CommandBar onLaunch={launch} onStop={stop} running={running} disabled={!settings.roles.some((role) => role.active)} /></section>
+      <OutputPanel statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} running={running} />
+    </div>
+    {modalOpen && <ConnectModal settings={settings} apiKey={apiKey} onApiKeyChange={changeApiKey} onSettingsChange={changeSettings} onClose={closeModal} />}
+  </main>
 }
