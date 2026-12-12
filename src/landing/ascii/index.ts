@@ -202,19 +202,21 @@ export function createAsciiIntro(opts: AsciiIntroOptions): AsciiIntro {
     ctx.fillStyle = opts.palette.background; ctx.fillRect(0, 0, w, h)
     ctx.font = `${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`; ctx.textBaseline = 'top'; ctx.textAlign = 'left'
     const [left, right, king] = images
-    const handWidth = w * 0.84
-    const handCols = Math.max(1, Math.floor(handWidth / pitchX)), handRows = Math.max(1, Math.floor(handCols * pitchX / (1.6 * pitchY)))
-    const actualHandH = handRows * pitchY
-    const handX0 = -w * 0.26, handX1 = w * 0.46
-    const handX2 = -w * 0.09, handX3 = w * 0.29
-    const handY = (h - actualHandH) * 0.5
+    // Preserve the cropped aspect ratios and meet at the fingertips.
+    const handCols = Math.max(1, Math.floor(w * 0.57 / pitchX))
+    const handWidth = handCols * pitchX
+    const handRaster = (img: HTMLImageElement | null) => {
+      if (!img) return fallbackRaster(1, 1)
+      const rows = Math.max(1, Math.round(handWidth / getFigureSource(img).aspect / pitchY))
+      return rasterize(img, handCols, rows, style, pitchX, pitchY)
+    }
+    const gap = w * 0.055 * (1 - touch)
     const kingAspect = king ? getFigureSource(king).aspect : 0.72
     const kingHeight = h * 0.90, kingWidth = Math.min(w * 0.92, kingHeight * kingAspect)
     const kingCols = Math.max(1, Math.floor(kingWidth / pitchX)), kingRows = Math.max(1, Math.floor(kingHeight / pitchY))
     const kingW = kingCols * pitchX, kingH = kingRows * pitchY
     const kingX = (w - kingW) / 2, kingY = (h - kingH) / 2
-    const hrasL = left ? rasterize(left, handCols, handRows, style, pitchX, pitchY) : fallbackRaster(handCols, handRows)
-    const hrasR = right ? rasterize(right, handCols, handRows, style, pitchX, pitchY) : fallbackRaster(handCols, handRows)
+    const hrasL = handRaster(left), hrasR = handRaster(right)
     const kras = king ? rasterize(king, kingCols, kingRows, style, pitchX, pitchY) : fallbackRaster(kingCols, kingRows)
     const kingCells = kras.visible
     const kingReveal = disperse
@@ -235,7 +237,8 @@ export function createAsciiIntro(opts: AsciiIntroOptions): AsciiIntro {
       }
       ctx.globalAlpha = 1
     }
-    const drawHand = (r: Raster, startX: number, endX: number, seed: number) => {
+    const drawHand = (r: Raster, startX: number, tipY: number, seed: number) => {
+      const handY = h / 2 - r.rows * pitchY * tipY
       ctx.globalAlpha = 1; ctx.fillStyle = opts.palette.ink
       for (const i of r.visible) {
         const x = i % r.cols, y = Math.floor(i / r.cols), c = r.cells[i]
@@ -250,7 +253,7 @@ export function createAsciiIntro(opts: AsciiIntroOptions): AsciiIntro {
           ctx.fillText(c.glyph || glyphFor(style, c.l, x, y, c) || RAMP[1]!, px, py)
           continue
         }
-        const px = sx + (endX - startX) * touch
+        const px = sx
         const contact = Math.hypot(px + pitchX / 2 - w / 2, sy + pitchY / 2 - h * 0.5)
         const sparkPulse = clamp(1 - Math.abs(t - 0.49) / 0.07)
         const glow = Math.max(0, 1 - contact / Math.max(28, Math.min(w, h) * 0.22)) * sparkPulse
@@ -263,10 +266,24 @@ export function createAsciiIntro(opts: AsciiIntroOptions): AsciiIntro {
       ctx.globalAlpha = 1
     }
     if (t < 0.72) {
-      drawHand(hrasL, handX0, handX2, 31)
-      drawHand(hrasR, handX1, handX3, 47)
+      drawHand(hrasL, w / 2 - gap - handWidth, 0.55, 31)
+      drawHand(hrasR, w / 2 + gap, 0.49, 47)
     }
     if (disperse > 0) revealKing()
+    if (gap > 10 && left && right) {
+      const size = Math.min(gap * 0.55, 32)
+      ctx.save()
+      ctx.translate(w / 2, h / 2)
+      ctx.fillStyle = ctx.shadowColor = opts.palette.accent
+      ctx.shadowBlur = size
+      ctx.beginPath()
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, radius = size * (i % 2 ? 0.24 : 1)
+        ctx.lineTo(Math.cos(a) * radius * 0.7, Math.sin(a) * radius)
+      }
+      ctx.fill()
+      ctx.restore()
+    }
     // Radial ASCII burst, strongest just after contact, then gone before the hands disperse.
     const pulse = clamp(1 - Math.abs(t - 0.49) / 0.07)
     if (pulse > 0) {

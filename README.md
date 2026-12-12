@@ -20,6 +20,10 @@ pnpm preview    # sirve dist/ en local
 - `public/panel.json`: manifiesto Deska (`schema 1`, `sdk 8`) con las acciones `assign_role_status`, `trigger_agent_spell`, `publish_agent_output` y `read_world_state`.
 
 ## Guion de demo (<10 s)
-1. Cierra el modal (o configura los modelos) → WASD/flechas o click para mover el `@`, **Espacio** lanza el hechizo (quema e ilumina el pasto).
+1. Pulsa **Probar el mapa** (o configura los modelos desde el mapa) → WASD/flechas o click para mover el `@`, **Espacio** lanza el hechizo (quema e ilumina el pasto).
 2. **Noche** → luna reflejada en el lago, estrellas y luciérnagas.
-3. Escribe una consigna y pulsa **Lanzar** → los 6 magos piensan, lanzan hechizos al orquestador y la síntesis aparece en *Salida Completa*.
+3. Escribe una consigna y pulsa **Enviar** → los 6 magos piensan, lanzan hechizos al orquestador y la síntesis aparece en *Salida Completa*.
+
+## Iconos de proveedores
+
+Los SVG de `public/logos` se sirven localmente. La portada usa los iconos de [Deska](https://www.deska.dev/icon.svg), [Claude](https://claude.com/icon.svg), [OpenAI](https://openai.com/favicon.svg) para Codex, [Antigravity](https://antigravity.google/favicon.svg) y [Cursor](https://cursor.com/marketing-static/favicon.svg). El mapa también usa [Gemini](https://www.gstatic.com/lamda/images/gemini_sparkle_aurora_33f86dc0c0257da337c63.svg) y [Meta vía Simple Icons](https://cdn.simpleicons.org/meta/0081FB) para Llama. Los iconos identifican al proveedor configurado, independientemente del estado de conexión.

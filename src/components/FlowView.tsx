@@ -1,3 +1,4 @@
+import { ProviderMark } from './ProviderMark'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import type { AgentStatus, ExecutionMode, PersistedSettings, ProviderId, RoleId } from '../contracts'
 import { ROLES, roleById } from '../roles'
@@ -143,11 +144,11 @@ export default function FlowView({ settings, statuses, running, synthesis, conne
           </button>
 
           <button type="button" className="fl-sub-node" style={circle(SUB_MODEL)} onClick={onModels} aria-label={`Modelo del Rey: ${kingCfg ? PROVIDERS[kingCfg.provider] : '—'}. Cambiar en modelos`}>
-            <span aria-hidden="true">{kingCfg ? PROVIDERS[kingCfg.provider].slice(0, 1) : '?'}</span>
+            <span aria-hidden="true">{kingCfg ? <ProviderMark provider={kingCfg.provider} size={32} /> : '?'}</span>
             <span className="fl-label">{kingCfg ? `${PROVIDERS[kingCfg.provider]}` : 'Modelo'}<small>{kingCfg?.model || 'sin modelo'}</small></span>
           </button>
           <div className={connectedTasks > 0 ? 'fl-sub-node is-live' : 'fl-sub-node'} style={circle(SUB_TOOL)}>
-            <span aria-hidden="true">{'{}'}</span>
+            <span aria-hidden="true"><ProviderMark provider="deska-agent" size={32} /></span>
             <span className="fl-label">Deska MCP<small>{connectedTasks} {connectedTasks === 1 ? 'agente conectado' : 'agentes conectados'}</small></span>
           </div>
 

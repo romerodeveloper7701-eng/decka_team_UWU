@@ -5,10 +5,10 @@ import './link-modal.css'
 
 /** Agentes que pueden entrar al reino a través del MCP de Deska. Logos: Simple Icons (CC0), marcas de sus dueños. */
 export const AGENTS = [
-  { id: 'claude', name: 'Claude Code', maker: 'Anthropic', logo: 'logos/claude.svg', role: 'hackathon-orchestrator' },
-  { id: 'codex', name: 'Codex', maker: 'OpenAI', logo: 'logos/openai.svg', role: 'software-engineer' },
-  { id: 'gemini', name: 'Antigravity', maker: 'Google · Gemini', logo: 'logos/googlegemini.svg', role: 'independent-validator' },
-  { id: 'cursor', name: 'Cursor', maker: 'Anysphere', logo: 'logos/cursor.svg', role: 'security-analyst' },
+  { id: 'claude', name: 'Claude Code', maker: 'Anthropic', logo: 'logos/claudeapp.svg', role: 'hackathon-orchestrator' },
+  { id: 'codex', name: 'Codex', maker: 'OpenAI', logo: 'logos/openaiapp.svg', role: 'software-engineer' },
+  { id: 'gemini', name: 'Antigravity', maker: 'Google · Gemini', logo: 'logos/antigravity.svg', role: 'independent-validator' },
+  { id: 'cursor', name: 'Cursor', maker: 'Anysphere', logo: 'logos/cursorapp.svg', role: 'security-analyst' },
   { id: 'other', name: 'Otro agente con MCP', maker: 'OpenCode, Hermes, Pi…', logo: '', role: 'personal-orchestrator' },
 ] as const satisfies readonly { id: string; name: string; maker: string; logo: string; role: RoleId }[]
 
@@ -63,6 +63,14 @@ export default function LinkModal({ bridge, onClose, initial }: { bridge: DeskaB
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; previous?.focus() }
   }, [])
 
+  useEffect(() => {
+    if (open) {
+      const row = dialog.current?.querySelector<HTMLElement>('.lk-row.is-open')
+      row?.scrollIntoView({ block: 'nearest' })
+    }
+    setCopied(null)
+  }, [open, roles])
+
   const copy = async (id: AgentId) => {
     try { await navigator.clipboard.writeText(agentPrompt(roles[id])); setCopied(id) } catch { setCopied(null) }
   }
@@ -104,7 +112,7 @@ export default function LinkModal({ bridge, onClose, initial }: { bridge: DeskaB
                     aria-controls={`lk-${agent.id}`}
                     onClick={() => setOpen(expanded ? null : agent.id)}
                   >
-                    {expanded ? '[ cerrar ]' : '[ Vincular MCP Deska ]'}
+                    {expanded ? '[ cerrar ]' : '[ vincular ]'}
                   </button>
                 </div>
                 {expanded && (
@@ -136,7 +144,7 @@ export default function LinkModal({ bridge, onClose, initial }: { bridge: DeskaB
         </ul>
         <p className="lk-foot">
           Según la <a href={DOCS.panelMcp} target="_blank" rel="noreferrer">documentación de Deska</a>, solo las tareas supervisadas de esta computadora y de tu cuenta llegan al MCP del panel; un agente en una terminal no.
-          Sin claves nuevas: cada agente usa su propia cuenta. Logos de Simple Icons; cada marca pertenece a su dueño.
+          Sin claves nuevas: cada agente usa su propia cuenta. Cada marca pertenece a su dueño.
         </p>
       </div>
     </div>

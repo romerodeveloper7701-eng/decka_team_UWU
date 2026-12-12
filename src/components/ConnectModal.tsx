@@ -1,3 +1,4 @@
+import { ProviderMark } from './ProviderMark'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { ExecutionMode, PersistedSettings, ProviderId } from '../contracts'
 import { ROLES } from '../roles'
@@ -94,7 +95,7 @@ export default function ConnectModal({ settings, apiKey, onApiKeyChange, onSetti
                   <span aria-hidden="true">{config.active ? '[x]' : '[ ]'}</span>
                   <span className="cm-name"><b>{role.glyph}</b> {role.persona.name}</span>
                 </label>
-                <label className="cm-field"><span className="sr">Proveedor de {role.persona.name}</span>
+                <label className="cm-field cm-provider"><ProviderMark provider={config.provider} /><span className="sr">Proveedor de {role.persona.name}</span>
                   <select value={config.provider} onChange={(e) => updateRole(role.id, { provider: e.target.value as ProviderId })}>
                     {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>

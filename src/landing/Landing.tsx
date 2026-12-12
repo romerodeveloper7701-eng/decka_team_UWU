@@ -26,17 +26,10 @@ type OpenLink = (agent?: AgentId) => void
 
 /* ───────────────────────── hero: el lienzo queda fijo y la página pasa por encima ───────────────────────── */
 
-const BOOT = [
-  { at: 0.06, text: 'conectando agentes al MCP de Deska', ok: true },
-  { at: 0.3, text: 'repartiendo roles: rey, arquera, erudito…', ok: true },
-  { at: 0.54, text: 'abriendo el mapa en tiempo real', ok: true },
-  { at: 0.78, text: 'tu equipo está listo. baja ↓', ok: false },
-]
-
 function useScrollStage(hero: RefObject<HTMLElement | null>, reduced: boolean) {
   const [state, setState] = useState({ progress: reduced ? 1 : 0, fade: 0 })
   useEffect(() => {
-    if (reduced) { setState({ progress: 1, fade: 1 }); return }
+    if (reduced) { setState({ progress: 1, fade: 0 }); return }
     let frame = 0
     const measure = () => {
       frame = 0
@@ -85,36 +78,27 @@ function Hero({ onLink }: { onLink: OpenLink }) {
             <span className="banner-stack" aria-hidden="true">{BANNER_STACK}</span>
           </div>
           <div className="hero-copy">
-            <h1 id="title">Tus agentes de IA, en un solo mapa</h1>
-            <p className="hero-sub">
-              Conecta Claude Code, Codex o Gemini al MCP de Deska y mira en tiempo real cómo se reparten el trabajo, cada uno con su rol.
-            </p>
+            <h1 id="title">Tus agentes de IA, <span>en un solo mapa</span></h1>
+            <p className="hero-sub">Dale una misión a tu equipo. Sigue en vivo quién programa, quién revisa y cómo se construye el plan final.</p>
             <div className="hero-actions">
-              <button type="button" className="btn btn--accent" onClick={() => onLink()}>[ VINCULAR MCP DESKA ]</button>
-              <a className="btn" href="#/realm">[ abrir el mapa → ]</a>
+              <button type="button" className="btn btn--accent" onClick={() => onLink()}>
+                <img src={logoUrl('logos/deska.svg')} alt="" width="22" height="22" /> Vincular con Deska
+              </button>
+              <a className="btn try-map" href="#/realm"><span aria-hidden="true">▷</span> Probar el mapa</a>
             </div>
-            <ol className="boot" aria-label="Cómo funciona">
-              {BOOT.map((line, i) => {
-                const local = reduced ? 1 : clamp((progress - line.at) / 0.16)
-                const shown = Math.round(line.text.length * local)
-                const last = i === BOOT.length - 1
-                return (
-                  <li key={line.text} className={local > 0 ? 'is-on' : ''}>
-                    <span className="sr">{line.text}</span>
-                    <span aria-hidden="true">
-                      <span className="accent">&gt;</span> {line.text.slice(0, shown)}
-                      {local >= 1 && line.ok && <span className="ok"> [ok]</span>}
-                      {((local > 0 && local < 1) || (last && local >= 1)) && <Cursor />}
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
+            <div className="agent-dock" role="group" aria-label="Vincular por agente">
+              {AGENTS.filter(a => a.logo).map(a => (
+                <button key={a.id} type="button" onClick={() => onLink(a.id)} aria-label={`Vincular ${a.name}`}>
+                  <img src={logoUrl(a.logo)} alt="" width="26" height="26" />
+                  {a.name}
+                </button>
+              ))}
+            </div>
           </div>
           {!reduced && (
-            <p className="hero-scroll" aria-hidden="true">
-              <Meter value={progress} width={20} label="intro" /> {String(Math.round(progress * 100)).padStart(3, ' ')}%
-            </p>
+            <a className="hero-scroll" href="#como-funciona" aria-label="Saltar a cómo funciona">
+              <span aria-hidden="true">↓</span> {progress === 0 ? 'Desliza para invocar al Rey' : <>Invocando <Meter value={progress} width={12} label="intro" /> {Math.round(progress * 100)}%</>}
+            </a>
           )}
         </div>
       </section>
@@ -125,7 +109,7 @@ function Hero({ onLink }: { onLink: OpenLink }) {
 /* ───────────────────────── cómo funciona ───────────────────────── */
 
 const FEATURES = [
-  { tag: '#1 VINCULA', title: 'Un clic por agente', body: 'Elige Claude Code, Codex, Gemini o Cursor y pega una instrucción en su tarea de Deska. Entra por el MCP, sin claves nuevas.', art: '[agente] ──mcp──► [deska]\n                    │\n                    ▼\n                 [ mapa ]' },
+  { tag: '#1 VINCULA', title: 'Un clic por agente', body: 'Elige Claude Code, Codex, Antigravity o Cursor y pega una instrucción en su tarea de Deska. Entra por el MCP, sin claves nuevas.', art: '[agente] ──mcp──► [deska]\n                    │\n                    ▼\n                 [ mapa ]' },
   { tag: '#2 ASIGNA', title: 'Cada uno con su rol', body: 'El Rey coordina, la Arquera valida, el Erudito programa, la Paladina cuida la seguridad. Sabes quién hace qué de un vistazo.', art: '  R ─┬─ A  validar\n     ├─ E  programar\n     ├─ P  seguridad\n     └─ B  explicar' },
   { tag: '#3 OBSERVA', title: 'Míralos hablar entre sí', body: 'El mapa muestra en vivo quién piensa, quién escribe y quién ayuda a quién. Como un MMO, pero tu equipo son agentes.', art: '  A ⇢ ⇢ ⇢ R\n  ▲       ▼\n  E ⇠ ⇠ ⇠ P\n  pensando… ▌' },
   { tag: '#4 RECIBE', title: 'Un plan, no seis chats', body: 'El Rey lee lo que publicó cada agente y te entrega una sola síntesis lista para construir.', art: '  ╔══════════╗\n  ║ DECRETO  ║\n  ║ ≡≡≡≡≡≡≡≡ ║\n  ╚══════════╝' },
@@ -168,7 +152,7 @@ function Agents({ onLink }: { onLink: OpenLink }) {
               <h3>{a.name}</h3>
               <p className="dim">{a.maker}</p>
               <p className="agent-role">rol sugerido: <span>[{role.glyph}] {role.persona.name}</span></p>
-              <button type="button" className="btn btn--line" onClick={() => onLink(a.id)} aria-label={`Vincular ${a.name} al MCP de Deska`}>[ Vincular MCP Deska ]</button>
+              <button type="button" className="btn btn--line" onClick={() => onLink(a.id)} aria-label={`Vincular ${a.name} al MCP de Deska`}>Vincular →</button>
             </li>
           )
         })}
@@ -464,7 +448,7 @@ function Resources() {
 const FAQ = [
   ['¿Qué es ASCII Agent Realm?', 'Un panel para Deska que muestra a tus agentes de IA en un mapa. Cada uno tiene un rol y ves en tiempo real cómo hablan y se reparten el trabajo.'],
   ['¿Por qué parece un MMO?', 'Porque se entiende al instante: un personaje por agente, un oficio por personaje y un lugar en el mapa. Ver «la Arquera está validando» es más claro que leer seis logs.'],
-  ['¿Qué necesito?', 'Deska y al menos un agente con MCP: Claude Code, Codex, Gemini o Cursor. Para probar no necesitas nada; la demo funciona sin claves.'],
+  ['¿Qué necesito?', 'Deska y al menos un agente con MCP: Claude Code, Codex, Antigravity o Cursor. Para probar no necesitas nada; la demo funciona sin claves.'],
   ['¿Cómo se conecta un agente?', 'Instala el panel y permite su MCP cuando Deska lo pregunte. Luego abre una tarea con tu agente en la misma computadora y pega la instrucción de «Vincular MCP Deska». El agente usa panels_connected y panel_action para avisar su estado y publicar sus respuestas.'],
   ['¿Dónde está la documentación de Deska?', 'En deska.dev/docs. Arriba, en «Documentación de Deska, a la mano», están los enlaces clave y el repositorio de paneles de ejemplo.'],
   ['¿Dónde quedan mis claves?', 'Tus agentes usan su propia cuenta. Si usas tu propia API key (BYOK), vive solo en memoria y nunca se guarda.'],
@@ -514,10 +498,10 @@ export default function Landing({ bridge }: { bridge: DeskaBridge }) {
   }, [])
 
   return (
-    <div className="lp" ref={root}>
+    <div className="lp" id="top" ref={root}>
       <a className="skip" href="#como-funciona">Saltar intro</a>
       <header className="bar">
-        <a className="brand" href="#/">[ ASCII AGENT REALM ]</a>
+        <a className="brand" href="#top"><img src={logoUrl('icon.svg')} width="30" height="30" alt="" />ASCII AGENT REALM</a>
         <nav aria-label="Principal">
           <a href="#como-funciona">cómo funciona</a>
           <a href="#vincular">agentes</a>
@@ -550,7 +534,7 @@ export default function Landing({ bridge }: { bridge: DeskaBridge }) {
           <span className="banner-wide">{BANNER_WIDE}</span>
           <span className="banner-stack">{BANNER_STACK}</span>
         </div>
-        <p>ASCII Agent Realm · panel para Deska · <a href="https://www.deska.dev/docs" target="_blank" rel="noreferrer">docs de Deska ↗</a> · logos vía Simple Icons, cada marca es de su dueño · <a href="#/realm">abrir el mapa</a></p>
+        <p>ASCII Agent Realm · panel para Deska · <a href="https://www.deska.dev/docs" target="_blank" rel="noreferrer">docs de Deska ↗</a> · marcas de sus respectivos propietarios · <a href="#/realm">abrir el mapa</a></p>
       </footer>
       {link && <LinkModal bridge={bridge} initial={link.agent} onClose={() => setLink(null)} />}
     </div>

@@ -1,3 +1,4 @@
+import { ProviderMark } from './ProviderMark'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import type { AgentStatus, ExecutionMode, PersistedSettings, RoleId, TimeOfDay, WorldEngine } from '../contracts'
 import { ROLES, roleById } from '../roles'
@@ -30,7 +31,7 @@ export function TopBar({ mode, timeOfDay, connectedTasks, engine, onTime, onLink
   return (
     <header className="rl-top">
       <a className="rl-brand" href="#/" aria-label="ASCII Agent Realm, volver a la portada">
-        <span aria-hidden="true">← </span>[ ASCII AGENT REALM ]
+        <img src={import.meta.env.BASE_URL + 'icon.svg'} alt="" width="24" height="24" /> [ ASCII AGENT REALM ]
       </a>
       <h1 className="sr">Mapa de agentes</h1>
       <div className="rl-chips" role="status">
@@ -74,7 +75,7 @@ export function Party({ settings, statuses, selected, onSelect }: {
               >
                 <span className="rl-glyph" aria-hidden="true">{role.glyph}</span>
                 <span className="rl-member-main">
-                  <span className="rl-member-name">{role.persona.name}</span>
+                  <span className="rl-member-name">{role.persona.name}{cfg && <ProviderMark provider={cfg.provider} />}</span>
                   <span className="rl-member-class">{role.persona.job} · {cfg ? `${PROVIDER_LABEL[cfg.provider] ?? cfg.provider}` : '—'}</span>
                   <span className="rl-member-state"><Bar value={active ? STATUS_FILL[st] : 0} /> {active ? STATUS_LABEL[st] : 'fuera del grupo'}</span>
                 </span>

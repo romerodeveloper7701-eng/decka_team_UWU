@@ -37,10 +37,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   const [settings, setSettings] = useState<PersistedSettings | null>(null)
   const [apiKey, setApiKey] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
-  const [linkOpen, setLinkOpen] = useState(() => {
-    if (queryPrompt) return false
-    try { return sessionStorage.getItem('ascii-agent-realm:connected') !== 'yes' } catch { return true }
-  })
+  const [linkOpen, setLinkOpen] = useState(false)
   const [selected, setSelected] = useState<RoleId>('hackathon-orchestrator')
   const [view, setView] = useState<'map' | 'flow'>(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('view') === 'flujo' ? 'flow' : 'map')
   const [feed, setFeed] = useState<FeedItem[]>([])
@@ -203,10 +200,6 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   }, [publishRun, receiveEvent, running, settings])
 
   const stop = useCallback(() => { abortRef.current?.abort(); abortRef.current = null; setRunning(false) }, [])
-  const closeLink = useCallback(() => {
-    setLinkOpen(false)
-    try { sessionStorage.setItem('ascii-agent-realm:connected', 'yes') } catch { /* session storage can be blocked in embedded contexts */ }
-  }, [])
   const setTime = useCallback((time: TimeOfDay) => {
     if (!settings) return
     engineRef.current?.setTimeOfDay(time)
@@ -236,7 +229,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
       <Command onLaunch={launch} onStop={stop} running={running} disabled={!active} initialPrompt={queryPrompt} />
     </section>
     <Log selected={selected} statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} feed={feed} running={running} />
-    {linkOpen && <LinkModal bridge={bridge} onClose={closeLink} />}
+    {linkOpen && <LinkModal bridge={bridge} onClose={() => setLinkOpen(false)} />}
     {modalOpen && <ConnectModal settings={settings} apiKey={apiKey} onApiKeyChange={changeApiKey} onSettingsChange={changeSettings} onClose={() => setModalOpen(false)} />}
   </main>
 }

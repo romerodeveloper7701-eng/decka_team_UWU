@@ -55,6 +55,7 @@ body { background: #0b0c0a; }
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   padding: 10px 4px; border-bottom: 1px dashed #2a2c27;
 }
+.rl-brand img { vertical-align: middle; }
 .rl-brand { color: var(--accent); font-weight: 800; text-decoration: none; white-space: nowrap; }
 .rl-brand:hover { color: var(--ink); }
 .rl-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-right: auto; }
@@ -73,8 +74,8 @@ body { background: #0b0c0a; }
 .rl-bar i { color: #3a3b35; font-style: normal; }
 
 /* ── grupo ── */
-.rl-party { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
-.rl-party ul { display: grid; gap: 6px; }
+.rl-party { display: flex; flex-direction: column; gap: 10px; }
+.rl-party ul { overflow: auto; display: grid; gap: 6px; }
 .rl-member {
   width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; cursor: pointer;
   background: var(--panel2); border: 1px solid transparent; padding: 8px 10px; transition: border-color .12s, background .12s;
@@ -85,8 +86,8 @@ body { background: #0b0c0a; }
 .rl-glyph { flex-shrink: 0; width: 2.2ch; text-align: center; background: var(--c); color: var(--bg); font-weight: 800; }
 .rl-member.is-thinking .rl-glyph, .rl-member.is-casting .rl-glyph { animation: rl-pulse .8s steps(2) infinite; }
 @keyframes rl-pulse { 50% { background: var(--bg); color: var(--c); } }
-.rl-member-main { min-width: 0; display: flex; flex-direction: column; }
-.rl-member-name { color: var(--c); font-weight: 700; }
+.rl-member-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rl-member-name { display: flex; align-items: center; justify-content: space-between; color: var(--c); font-weight: 700; }
 .rl-member-class { color: var(--dim); font-size: .75rem; }
 .rl-member-state { color: var(--soft); font-size: .78rem; white-space: nowrap; }
 .rl-member.is-done .rl-member-state { color: var(--ok); }
