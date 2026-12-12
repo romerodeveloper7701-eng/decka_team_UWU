@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Deskathon Checklist</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="/__deska/sdk.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="panel">
+      <header class="topbar">
+        <div class="heading">
+          <span class="eyebrow">DESKATHON</span>
+          <h1>Lista de trabajo</h1>
+        </div>
+        <span class="connection" id="connection" role="status">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="connection-label">Iniciando</span>
+        </span>
+      </header>
+
+      <section class="summary" aria-label="Progreso de la lista">
+        <div class="summary-copy">
+          <span id="progress-label">0 tareas</span>
+          <span class="summary-count" id="progress-count">0 / 0</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <span class="progress-fill" id="progress-fill"></span>
+        </div>
+      </section>
+
+      <form class="add-form" id="add-form">
+        <label class="sr-only" for="new-item">Nueva tarea</label>
+        <input id="new-item" name="text" type="text" maxlength="200" placeholder="¿Qué sigue?" autocomplete="off" required>
+        <button class="add-button" type="submit" aria-label="Agregar tarea" title="Agregar tarea">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+        </button>
+        <span class="char-count" id="char-count">0/200</span>
+      </form>
+
+      <p class="message" id="message" role="status" aria-live="polite" hidden></p>
+
+      <section class="list-section" aria-label="Tareas">
+        <ul class="items" id="items"></ul>
+        <div class="empty-state" id="empty-state">
+          <span class="empty-mark" aria-hidden="true">✳</span>
+          <p>Tu lista está despejada.</p>
+          <span>Agrega una tarea para empezar.</span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span class="footer-icon" aria-hidden="true">↗</span>
+        <span>Los agentes conectados pueden actualizar esta lista.</span>
+      </footer>
+    </main>
+  </body>
+</html>

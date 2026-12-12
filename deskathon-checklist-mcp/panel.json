@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "deskathon-checklist-mcp",
+  "name": "Deskathon Checklist",
+  "version": "0.1.0",
+  "description": "Una lista de trabajo que la persona y sus agentes pueden consultar y actualizar.",
+  "author": "Deskathon",
+  "icon": "icon.svg",
+  "category": "other",
+  "permissions": ["agent"],
+  "network": [],
+  "sdk": 8,
+  "contributes": {
+    "panel": {
+      "entry": "index.html",
+      "scope": "workspace",
+      "size": { "width": 340, "height": 420 }
+    }
+  },
+  "agent": {
+    "summary": "Guarda una lista de trabajo en el escritorio. Los agentes pueden agregar, completar, quitar y leer tareas.",
+    "actions": [
+      {
+        "name": "add_item",
+        "description": "Agrega una tarea pendiente al final de la lista.",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "maxLength": 200 }
+          },
+          "required": ["text"]
+        }
+      },
+      {
+        "name": "set_item_done",
+        "description": "Marca una tarea de la lista como terminada o pendiente usando su id.",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "maxLength": 64 },
+            "done": { "type": "boolean" }
+          },
+          "required": ["id", "done"]
+        }
+      },
+      {
+        "name": "remove_item",
+        "description": "Quita de la lista la tarea indicada por su id.",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "maxLength": 64 }
+          },
+          "required": ["id"]
+        }
+      },
+      {
+        "name": "read_items",
+        "description": "Lee todas las tareas y su estado actual en la lista.",
+        "kind": "read",
+        "input": { "type": "object" },
+        "output": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string", "maxLength": 64 },
+                  "text": { "type": "string", "maxLength": 200 },
+                  "done": { "type": "boolean" }
+                },
+                "required": ["id", "text", "done"]
+              }
+            }
+          },
+          "required": ["items"]
+        }
+      }
+    ]
+  }
+}
