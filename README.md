@@ -11,6 +11,16 @@ pnpm preview    # sirve dist/ en local
 ```
 **En Deska:** Biblioteca de paneles → *Build a panel* → *Load a folder* → elige `dist/`, y autoriza el MCP del panel.
 
+## Probar el MCP con una tarea supervisada
+
+1. Carga la carpeta compilada y permite el MCP. Abre el mapa, elige **Modelos → Deska MCP**, deja activo solo **El Rey** y envía una misión de prueba. Mantén el mapa abierto.
+2. En una tarea supervisada de Deska en este equipo, usa **Vincular** y copia la instrucción para El Rey. Comprueba que `panels_connected` incluya `ascii-agent-realm` y que la lectura `read_world_state` devuelva `running: true` y el texto correcto. Deska puede pedir autorización para leer.
+3. Usa el `runId` devuelto y `role: "hackathon-orchestrator"` en cada escritura. Prueba `assign_role_status` con `status: "thinking"`, luego `trigger_agent_spell` y finalmente `publish_agent_output` con un texto único y `final: true`. Verifica el registro, la respuesta y el cierre de la misión en pantalla.
+
+El permiso indica disponibilidad del MCP del panel. Cada tarea debe invocar las acciones, y el panel espera una respuesta final por rol activo. El botón de envío no inicia agentes. La síntesis es local. Los roles son declarados por quien llama y no verifican la identidad del proveedor. Cerrar el mapa termina la misión en memoria. Fuera de una misión MCP las lecturas devuelven `running: false` y las escrituras se rechazan.
+
+Para la prueba local, compila y ejecuta `python tests/deska_mcp.py` con Playwright para Python y Chrome instalados. Simula el SDK, sin establecer una conexión a Deska. Consulta [MCP para paneles](https://www.deska.dev/docs/panel-mcp) para la prueba en vivo.
+
 ## Estructura
 - `src/engine/`: motor ASCII en Vanilla TS (rejilla 112x42, viento, lago reflectante, nubes, día/noche, luciérnagas, hechizos, pasto quemado).
 - `src/adapters/`: `ModelAdapter` con los modos Demo (por defecto), BYOK (OpenAI-compatible, key solo en memoria) y Deska MCP.

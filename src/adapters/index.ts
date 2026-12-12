@@ -141,7 +141,7 @@ const localSynthesis = (prompt: string, outputs: Partial<Record<RoleId, string>>
     const excerpt = (outputs[role] ?? '').split(/(?<=[.!?])\s/)[0].slice(0, 150)
     return `• ${roleLabel(role)}: ${excerpt}${excerpt.length >= 150 ? '…' : ''}`
   })
-  return `Síntesis local · ${prompt}\n\n${highlights.join('\n')}\n\nCriterio de cierre: flujo completo probado, estado persistido y errores controlados.`
+  return `Síntesis local · ${prompt}\n\n${highlights.join('\n')}`
 }
 
 const demoSynthesis = (prompt: string, context: PromptContext): string => {
@@ -307,11 +307,9 @@ class DeskaAdapter implements ModelAdapter {
     let hasSynthesis = false
     bus.emit({ type: 'run-started', runId: req.runId, prompt: req.prompt, roles })
     await new Promise<void>((resolve) => {
-      let quietTimer: ReturnType<typeof setTimeout> | undefined
       const clean = () => {
         unsubscribe()
         req.signal.removeEventListener('abort', onAbort)
-        if (quietTimer) clearTimeout(quietTimer)
       }
       const onAbort = () => { clean(); resolve() }
       const unsubscribe = bus.on((message) => {
@@ -324,9 +322,6 @@ class DeskaAdapter implements ModelAdapter {
         if (roles.every((role) => finished.has(role))) { clean(); resolve() }
       })
       req.signal.addEventListener('abort', onAbort, { once: true })
-      quietTimer = setTimeout(() => {
-        emit({ type: 'status', role: roles[0] ?? 'hackathon-orchestrator', status: 'thinking', note: 'Esperando agentes de Deska; las acciones externas pueden continuar cuando estén conectados.' })
-      }, 20_000)
       if (req.signal.aborted) onAbort()
     })
     if (!req.signal.aborted && !hasSynthesis) {

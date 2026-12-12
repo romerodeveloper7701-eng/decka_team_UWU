@@ -182,7 +182,7 @@ export interface DeskaBridge {
   /** Resolves after deska.ready() (immediately when standalone). */
   readonly ready: Promise<void>
   readonly storage: SettingsStore // deska.storage, fallback localStorage
-  /** Number of Deska agent tasks connected to this panel's MCP. */
+  /** SDK 8 reports panel MCP permission (0/1), not a count of agents. */
   connectedTasks(): number
   onConnection(cb: (tasks: number) => void): () => void
 }

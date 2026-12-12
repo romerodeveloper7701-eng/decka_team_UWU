@@ -122,7 +122,8 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
       engineRef.current?.setAgentStatus('hackathon-orchestrator', 'done')
     }
     pendingEventsRef.current.push(event)
-    if (flushTimerRef.current === null) flushTimerRef.current = window.setTimeout(flushEvents, 50)
+    if (modeRef.current === 'deska') flushEvents()
+    else if (flushTimerRef.current === null) flushTimerRef.current = window.setTimeout(flushEvents, 50)
   }, [flushEvents])
 
   useEffect(() => {
@@ -161,26 +162,35 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   }, [bridge])
 
   const changeSettings = useCallback((next: PersistedSettings) => {
+    if (abortRef.current && (next.mode !== modeRef.current || next.roles !== settings?.roles)) {
+      abortRef.current.abort()
+      abortRef.current = null
+      setRunning(false)
+    }
     setSettings(next)
     modeRef.current = next.mode
     const active = next.roles.filter((item) => item.active).map((item) => item.role)
     activeRolesRef.current = active
     for (const role of ROLE_IDS) engineRef.current?.setRoleActive(role, active.includes(role))
     if (readyRef.current) void bridge.storage.save(next).catch(() => undefined)
-  }, [bridge])
+  }, [bridge, settings])
 
   const changeApiKey = useCallback((value: string) => { keyRef.current = value; setApiKey(value) }, [])
 
   const launch = useCallback((prompt: string) => {
-    if (!settings || running) return
+    if (!settings || running || (settings.mode === 'deska' && !bridge.connectedTasks())) return
     const roles = settings.roles.filter((item) => item.active)
     if (!roles.length) return
+    if (flushTimerRef.current !== null) window.clearTimeout(flushTimerRef.current)
+    flushTimerRef.current = null
+    pendingEventsRef.current = []
     const runId = globalThis.crypto?.randomUUID?.() ?? `realm-${Date.now()}-${Math.random().toString(16).slice(2)}`
     const controller = new AbortController()
     abortRef.current = controller
     runIdRef.current = runId
     const statuses: Partial<Record<RoleId, AgentStatus>> = {}
-    roles.forEach((item) => { statuses[item.role] = 'thinking'; engineRef.current?.setAgentStatus(item.role, 'thinking') })
+    const initial = settings.mode === 'deska' ? 'idle' : 'thinking'
+    roles.forEach((item) => { statuses[item.role] = initial; engineRef.current?.setAgentStatus(item.role, initial) })
     publishRun({ runId, prompt, statuses, outputs: {}, synthesis: null })
     setFeed([{ id: ++feedIdRef.current, text: `Misión: «${prompt}»`, tone: 'king' }])
     setRunning(true)
@@ -197,7 +207,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
       receiveEvent({ type: 'error', role: 'hackathon-orchestrator', message })
       setRunning(false)
     }
-  }, [publishRun, receiveEvent, running, settings])
+  }, [bridge, publishRun, receiveEvent, running, settings])
 
   const stop = useCallback(() => { abortRef.current?.abort(); abortRef.current = null; setRunning(false) }, [])
   const setTime = useCallback((time: TimeOfDay) => {
@@ -212,6 +222,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   if (bridge.place === 'connector') return null
   if (!settings) return <main className="rl rl-loading"><span>&gt; cargando el mapa…<span className="rl-cursor">▌</span></span></main>
 
+  const blocked = settings.mode === 'deska' && !connectedTasks
   const active = settings.roles.some((role) => role.active)
   return <main className="rl">
     <TopBar mode={settings.mode} timeOfDay={settings.timeOfDay} connectedTasks={connectedTasks} engine={engine} onTime={setTime} onLink={() => setLinkOpen(true)} onModels={() => setModalOpen(true)} />
@@ -220,13 +231,13 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
       <div className="rl-tabs" role="tablist" aria-label="Vista">
         <button type="button" role="tab" aria-selected={view === 'map'} aria-controls="rl-view" onClick={() => setView('map')}>[ MAPA ]</button>
         <button type="button" role="tab" aria-selected={view === 'flow'} aria-controls="rl-view" onClick={() => setView('flow')}>[ FLUJO ]</button>
-        <span className="rl-tabs-note">{run.prompt ? `misión: ${run.prompt}` : view === 'map' ? 'tus agentes en el mundo, en tiempo real' : 'cómo viaja tu misión entre agentes'}</span>
+        <span className="rl-tabs-note">{settings.mode === 'deska' && running ? 'Esperando aportes · pega la instrucción de Vincular en cada tarea' : run.prompt ? `misión: ${run.prompt}` : view === 'map' ? 'tus agentes en el mundo, en tiempo real' : 'cómo viaja tu misión entre agentes'}</span>
       </div>
       <div className="rl-panel rl-map" id="rl-view" role="tabpanel">
         <CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} />
         {view === 'flow' && <FlowView settings={settings} statuses={run.statuses} running={running} synthesis={run.synthesis} connectedTasks={connectedTasks} selected={selected} onSelect={setSelected} onSettingsChange={changeSettings} onModels={() => setModalOpen(true)} />}
       </div>
-      <Command onLaunch={launch} onStop={stop} running={running} disabled={!active} initialPrompt={queryPrompt} />
+      <Command onLaunch={launch} onStop={stop} running={running} disabled={!active || blocked} mcpBlocked={blocked} initialPrompt={queryPrompt} />
     </section>
     <Log selected={selected} statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} feed={feed} running={running} />
     {linkOpen && <LinkModal bridge={bridge} onClose={() => setLinkOpen(false)} />}

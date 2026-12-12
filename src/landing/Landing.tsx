@@ -109,7 +109,7 @@ function Hero({ onLink }: { onLink: OpenLink }) {
 /* ───────────────────────── cómo funciona ───────────────────────── */
 
 const FEATURES = [
-  { tag: '#1 VINCULA', title: 'Un clic por agente', body: 'Elige Claude Code, Codex, Antigravity o Cursor y pega una instrucción en su tarea de Deska. Entra por el MCP, sin claves nuevas.', art: '[agente] ──mcp──► [deska]\n                    │\n                    ▼\n                 [ mapa ]' },
+  { tag: '#1 VINCULA', title: 'Una tarea por rol', body: 'Abre una misión en modo Deska MCP y pega la instrucción de cada rol en una tarea supervisada de Deska.', art: '[agente] ──mcp──► [deska]\n                    │\n                    ▼\n                 [ mapa ]' },
   { tag: '#2 ASIGNA', title: 'Cada uno con su rol', body: 'El Rey coordina, la Arquera valida, el Erudito programa, la Paladina cuida la seguridad. Sabes quién hace qué de un vistazo.', art: '  R ─┬─ A  validar\n     ├─ E  programar\n     ├─ P  seguridad\n     └─ B  explicar' },
   { tag: '#3 OBSERVA', title: 'Míralos hablar entre sí', body: 'El mapa muestra en vivo quién piensa, quién escribe y quién ayuda a quién. Como un MMO, pero tu equipo son agentes.', art: '  A ⇢ ⇢ ⇢ R\n  ▲       ▼\n  E ⇠ ⇠ ⇠ P\n  pensando… ▌' },
   { tag: '#4 RECIBE', title: 'Un plan, no seis chats', body: 'El Rey lee lo que publicó cada agente y te entrega una sola síntesis lista para construir.', art: '  ╔══════════╗\n  ║ DECRETO  ║\n  ║ ≡≡≡≡≡≡≡≡ ║\n  ╚══════════╝' },
@@ -140,7 +140,7 @@ function Agents({ onLink }: { onLink: OpenLink }) {
   return (
     <section id="vincular" className="sec" aria-labelledby="link-title">
       <h2 id="link-title" className="h2 rv">Vincula tus agentes</h2>
-      <p className="lede rv">Cada agente entra al mapa por el MCP de Deska con el rol que tú elijas.</p>
+      <p className="lede rv">Elige un rol y copia sus instrucciones. La tarea de Deska necesita acceso al MCP del panel.</p>
       <ul className="agents">
         {AGENTS.map((a, i) => {
           const role = roleById(a.role)
@@ -449,7 +449,7 @@ const FAQ = [
   ['¿Qué es ASCII Agent Realm?', 'Un panel para Deska que muestra a tus agentes de IA en un mapa. Cada uno tiene un rol y ves en tiempo real cómo hablan y se reparten el trabajo.'],
   ['¿Por qué parece un MMO?', 'Porque se entiende al instante: un personaje por agente, un oficio por personaje y un lugar en el mapa. Ver «la Arquera está validando» es más claro que leer seis logs.'],
   ['¿Qué necesito?', 'Deska y al menos un agente con MCP: Claude Code, Codex, Antigravity o Cursor. Para probar no necesitas nada; la demo funciona sin claves.'],
-  ['¿Cómo se conecta un agente?', 'Instala el panel y permite su MCP cuando Deska lo pregunte. Luego abre una tarea con tu agente en la misma computadora y pega la instrucción de «Vincular MCP Deska». El agente usa panels_connected y panel_action para avisar su estado y publicar sus respuestas.'],
+  ['¿Cómo se conecta un agente?', 'Instala el panel y permite su MCP cuando Deska lo pregunte. En el mapa selecciona Deska MCP, activa los roles necesarios y envía la misión. Luego abre una tarea con tu agente en la misma computadora y pega la instrucción de «Vincular MCP Deska». El agente usa panels_connected y panel_action para avisar su estado y publicar sus respuestas.'],
   ['¿Dónde está la documentación de Deska?', 'En deska.dev/docs. Arriba, en «Documentación de Deska, a la mano», están los enlaces clave y el repositorio de paneles de ejemplo.'],
   ['¿Dónde quedan mis claves?', 'Tus agentes usan su propia cuenta. Si usas tu propia API key (BYOK), vive solo en memoria y nunca se guarda.'],
 ]

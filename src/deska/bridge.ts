@@ -35,30 +35,43 @@ function settingsOnly(value: unknown): PersistedSettings | null {
   }
 }
 
-function invalid(reason: string): { ok: false; error: string } { return { ok: false, error: reason } }
+function invalid(error: 'invalid' | 'failed' | 'conflict' = 'invalid') { return { ok: false, error } }
 
-function actionEvent(call: DeskaActionCall): { event?: RunEvent; result?: unknown } {
-  const input = call.input === undefined ? {} : call.input
-  if (!isRecord(input)) return { result: invalid('input debe ser un objeto JSON.') }
+function actionEvent(call: DeskaActionCall, currentRunId: string | null): { event?: RunEvent; result?: unknown } {
+  if (!currentRunId) {
+    return { result: call.action === 'read_world_state' ? { running: false, roles: [] } : invalid('conflict') }
+  }
+  const snapshot = bus.getSnapshot()
+  const active = snapshot?.mode === 'deska' && snapshot.run.runId === currentRunId
+  if (call.action === 'read_world_state') {
+    if (!active) return { result: { running: false, roles: [] } }
+    return { result: {
+      running: true, runId: currentRunId, prompt: snapshot.run.prompt?.slice(0, 2000) ?? '',
+      roles: snapshot.activeRoles.map(role => ({
+        role, status: snapshot.run.statuses[role] ?? 'idle', output: snapshot.run.outputs[role]?.slice(0, 1000) ?? '',
+      })),
+    } }
+  }
+  if (!isRecord(call.input)) return { result: invalid() }
+  const { runId, ...input } = call.input
+  if (!active || runId !== currentRunId) return { result: invalid('conflict') }
+  if (!isRole(input.role) || !snapshot.activeRoles.includes(input.role)) return { result: invalid() }
   switch (call.action) {
     case 'assign_role_status': {
-      if (!hasOnly(input, ['role', 'status', 'note']) || !isRole(input.role) || !isStatus(input.status) || (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > 4000))) return { result: invalid('Se requiere role y status válidos; note es opcional y admite hasta 4000 caracteres.') }
+      if (!hasOnly(input, ['role', 'status', 'note']) || !isRole(input.role) || !isStatus(input.status) || (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > 4000))) return { result: invalid() }
       return { event: { type: 'status', role: input.role, status: input.status, ...(input.note === undefined ? {} : { note: input.note }) }, result: { ok: true } }
     }
     case 'trigger_agent_spell': {
-      if (!hasOnly(input, ['role', 'kind', 'target']) || !isRole(input.role) || (input.kind !== undefined && !isSpellKind(input.kind)) || (input.target !== undefined && !isRole(input.target))) return { result: invalid('Se requiere role válido; kind y target deben ser enums válidos.') }
+      if (!hasOnly(input, ['role', 'kind', 'target']) || !isRole(input.role) || (input.kind !== undefined && !isSpellKind(input.kind)) || (input.target !== undefined && !isRole(input.target))) return { result: invalid() }
       return { event: { type: 'spell', role: input.role, ...(input.kind === undefined ? {} : { kind: input.kind }), ...(input.target === undefined ? {} : { target: input.target }) }, result: { ok: true } }
     }
     case 'publish_agent_output': {
-      if (!hasOnly(input, ['role', 'text', 'final']) || !isRole(input.role) || typeof input.text !== 'string' || input.text.length > 4000 || (input.final !== undefined && typeof input.final !== 'boolean')) return { result: invalid('Se requiere role válido y text de hasta 4000 caracteres; final es booleano opcional.') }
+      if (!hasOnly(input, ['role', 'text', 'final']) || !isRole(input.role) || typeof input.text !== 'string' || input.text.length > 4000 || (input.final !== undefined && typeof input.final !== 'boolean')) return { result: invalid() }
       return { event: input.final
         ? { type: 'done', role: input.role, output: input.text }
         : { type: 'chunk', role: input.role, text: input.text }, result: { ok: true } }
     }
-    case 'read_world_state':
-      if (!hasOnly(input, [])) return { result: invalid('read_world_state no acepta propiedades.') }
-      return { result: bus.getSnapshot() }
-    default: return { result: invalid('Acción desconocida.') }
+    default: return { result: invalid() }
   }
 }
 
@@ -113,14 +126,14 @@ export function initDeskaBridge(): DeskaBridge {
     let result: unknown
     let event: RunEvent | undefined
     try {
-      const actionResult = actionEvent({ callId, action, input })
+      const actionResult = actionEvent({ callId, action, input }, currentRunId)
       result = actionResult.result
       event = actionResult.event
       if (event) bus.emit({ type: 'run-event', runId: currentRunId, event })
     } catch {
-      result = invalid('No se pudo procesar la acción.')
+      result = invalid()
     }
-    try { await deska.agent.respond(callId, result === undefined ? invalid('No se pudo producir una respuesta.') : result) } catch { /* SDK transport errors are intentionally not exposed. */ }
+    try { await deska.agent.respond(callId, result === undefined ? invalid() : result) } catch { console.warn('[Deska] Respuesta rechazada', action) }
   })
   deska.on('agent.connected', ({ tasks }) => publishConnection(tasks))
   publishConnection(deska.init?.agent?.tasks ?? 0)

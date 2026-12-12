@@ -36,7 +36,7 @@ export function TopBar({ mode, timeOfDay, connectedTasks, engine, onTime, onLink
       <h1 className="sr">Mapa de agentes</h1>
       <div className="rl-chips" role="status">
         <span className="rl-chip">modo <b>{MODE_LABEL[mode]}</b></span>
-        <span className={linked ? 'rl-chip is-live' : 'rl-chip'}>{linked ? '●' : '○'} MCP <b>{connectedTasks} {connectedTasks === 1 ? 'agente' : 'agentes'}</b></span>
+        <span className={linked ? 'rl-chip is-live' : 'rl-chip'}>{linked ? '●' : '○'} MCP <b>{linked ? 'permitido' : 'sin confirmar'}</b></span>
         <span className="rl-chip rl-fps" aria-hidden="true">{String(fps).padStart(2, ' ')} fps</span>
       </div>
       <div className="rl-actions">
@@ -139,8 +139,8 @@ export function Log({ selected, statuses, outputs, synthesis, feed, running }: {
 }
 
 /* ── línea de mando ── */
-export function Command({ onLaunch, onStop, running, disabled, initialPrompt }: {
-  onLaunch: (p: string) => void; onStop: () => void; running: boolean; disabled: boolean; initialPrompt: string
+export function Command({ onLaunch, onStop, running, disabled, mcpBlocked, initialPrompt }: {
+  onLaunch: (p: string) => void; onStop: () => void; running: boolean; disabled: boolean; mcpBlocked: boolean; initialPrompt: string
 }) {
   const [prompt, setPrompt] = useState(initialPrompt)
   const submit = (e: FormEvent) => {
@@ -159,7 +159,7 @@ export function Command({ onLaunch, onStop, running, disabled, initialPrompt }: 
         maxLength={2000}
         autoComplete="off"
         onChange={(e) => setPrompt(e.target.value)}
-        placeholder={disabled ? 'activa al menos un agente en [ modelos ]' : 'escribe una misión para tu equipo…'}
+        placeholder={mcpBlocked ? 'Abre el panel en Deska y permite su MCP' : disabled ? 'activa al menos un agente en [ modelos ]' : 'escribe una misión para tu equipo…'}
         disabled={running || disabled}
       />
       {running

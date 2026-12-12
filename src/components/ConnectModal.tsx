@@ -21,7 +21,7 @@ const PROVIDERS: { id: ProviderId; name: string }[] = [
 const MODES: [ExecutionMode, string, string][] = [
   ['demo', 'Demo', 'Respuestas de ejemplo. Sin claves, ideal para probar.'],
   ['byok', 'Tu API key', 'Un endpoint compatible con OpenAI: OpenRouter, Ollama local…'],
-  ['deska', 'Deska MCP', 'Tus agentes de Deska mueven a los personajes con panel_action.'],
+  ['deska', 'Deska MCP', 'Activa solo los roles con tarea. Tras enviar la misión, usa Vincular en cada tarea. El mapa espera una respuesta final por rol.'],
 ]
 
 export default function ConnectModal({ settings, apiKey, onApiKeyChange, onSettingsChange, onClose }: ConnectModalProps) {

@@ -149,7 +149,7 @@ export default function FlowView({ settings, statuses, running, synthesis, conne
           </button>
           <div className={connectedTasks > 0 ? 'fl-sub-node is-live' : 'fl-sub-node'} style={circle(SUB_TOOL)}>
             <span aria-hidden="true"><ProviderMark provider="deska-agent" size={32} /></span>
-            <span className="fl-label">Deska MCP<small>{connectedTasks} {connectedTasks === 1 ? 'agente conectado' : 'agentes conectados'}</small></span>
+            <span className="fl-label">Deska MCP<small>{connectedTasks > 0 ? 'permiso activo' : 'sin confirmar'}</small></span>
           </div>
 
           {/* agentes */}

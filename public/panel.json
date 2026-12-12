@@ -8,7 +8,6 @@
   "icon": "icon.svg",
   "category": "other",
   "permissions": ["agent"],
-  "network": [],
   "sdk": 8,
   "contributes": {
     "panel": {
@@ -27,11 +26,12 @@
         "input": {
           "type": "object",
           "properties": {
-            "role": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
-            "status": { "type": "string", "enum": ["idle", "thinking", "casting", "done", "error"] },
+            "runId": { "type": "string", "maxLength": 80 },
+            "role": { "type": "string", "maxLength": 40, "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
+            "status": { "type": "string", "maxLength": 40, "enum": ["idle", "thinking", "casting", "done", "error"] },
             "note": { "type": "string", "maxLength": 4000 }
           },
-          "required": ["role", "status"],
+          "required": ["runId", "role", "status"],
           "additionalProperties": false
         }
       },
@@ -42,11 +42,12 @@
         "input": {
           "type": "object",
           "properties": {
-            "role": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
-            "kind": { "type": "string", "enum": ["bolt", "fire", "shield", "forge", "scroll", "pulse"] },
-            "target": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] }
+            "runId": { "type": "string", "maxLength": 80 },
+            "role": { "type": "string", "maxLength": 40, "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
+            "kind": { "type": "string", "maxLength": 40, "enum": ["bolt", "fire", "shield", "forge", "scroll", "pulse"] },
+            "target": { "type": "string", "maxLength": 40, "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] }
           },
-          "required": ["role"],
+          "required": ["runId", "role"],
           "additionalProperties": false
         }
       },
@@ -57,33 +58,40 @@
         "input": {
           "type": "object",
           "properties": {
-            "role": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
+            "runId": { "type": "string", "maxLength": 80 },
+            "role": { "type": "string", "maxLength": 40, "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] },
             "text": { "type": "string", "maxLength": 4000 },
             "final": { "type": "boolean" }
           },
-          "required": ["role", "text"],
+          "required": ["runId", "role", "text"],
           "additionalProperties": false
         }
       },
       {
         "name": "read_world_state",
-        "description": "Lee el estado actual del mundo, los roles y la ejecución.",
+        "description": "Devuelve la misión MCP abierta, su runId y hasta 1000 caracteres por rol. Sin misión devuelve running=false.",
         "kind": "read",
         "input": { "type": "object", "properties": {}, "additionalProperties": false },
         "output": {
-          "oneOf": [
-            { "type": "null" },
-            {
-              "type": "object",
-              "properties": {
-                "world": { "type": ["object", "null"] },
-                "run": { "type": "object" },
-                "activeRoles": { "type": "array", "items": { "type": "string", "enum": ["hackathon-orchestrator", "independent-validator", "personal-orchestrator", "security-analyst", "software-engineer", "technical-teacher-v2"] } },
-                "mode": { "type": "string", "enum": ["demo", "byok", "deska"] }
-              },
-              "required": ["world", "run", "activeRoles", "mode"]
+          "type": "object",
+          "properties": {
+            "running": { "type": "boolean" },
+            "runId": { "type": "string", "maxLength": 80 },
+            "prompt": { "type": "string", "maxLength": 2000 },
+            "roles": {
+              "type": "array", "maxItems": 6,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "role": { "type": "string", "maxLength": 40 },
+                  "status": { "type": "string", "maxLength": 16 },
+                  "output": { "type": "string", "maxLength": 1000 }
+                },
+                "required": ["role", "status", "output"]
+              }
             }
-          ]
+          },
+          "required": ["running", "roles"]
         }
       }
     ]
