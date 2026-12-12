@@ -8,7 +8,7 @@ let snapshotProvider: (() => WorldSnapshot) | null = null
 export const bus = {
   emit(m: BusMessage): void {
     for (const l of [...listeners]) {
-      try { l(m) } catch (err) { console.error('[bus] listener failed', err) }
+      try { l(m) } catch { console.warn('[bus] listener failed') }
     }
   },
   on(l: Listener): () => void {

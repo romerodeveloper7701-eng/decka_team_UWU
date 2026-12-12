@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { ExecutionMode, PersistedSettings, ProviderId } from '../contracts'
 import { ROLES } from '../roles'
+import { validateByokBaseUrl } from '../adapters'
 
 interface ConnectModalProps {
   settings: PersistedSettings
@@ -36,6 +37,7 @@ export default function ConnectModal({ settings, apiKey, onApiKeyChange, onSetti
   }, [onClose])
 
   const update = (patch: Partial<PersistedSettings>) => onSettingsChange({ ...settings, ...patch })
+  const baseUrlValidation = validateByokBaseUrl(settings.byokBaseUrl)
   const updateRole = (roleId: string, patch: Partial<PersistedSettings['roles'][number]>) => update({
     roles: settings.roles.map((config) => config.role === roleId ? { ...config, ...patch } : config),
   })
@@ -65,7 +67,7 @@ export default function ConnectModal({ settings, apiKey, onApiKeyChange, onSetti
                   <span className="role-glyph">{role.glyph}</span>
                   <div className="role-identity"><strong>{role.label}</strong><small>{role.duty}</small></div>
                   <label className="field-label provider-field"><span>Proveedor</span><select value={config.provider} onChange={(e) => updateRole(role.id, { provider: e.target.value as ProviderId })}>{PROVIDERS.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
-                  <label className="field-label model-field"><span>Modelo</span><input value={config.model} onChange={(e) => updateRole(role.id, { model: e.target.value })} placeholder="Nombre del modelo" /></label>
+                  <label className="field-label model-field"><span>Modelo</span><input maxLength={120} value={config.model} onChange={(e) => updateRole(role.id, { model: e.target.value })} placeholder="Nombre del modelo" /></label>
                 </div>
               })}
             </div>
@@ -84,8 +86,9 @@ export default function ConnectModal({ settings, apiKey, onApiKeyChange, onSetti
               </label>)}
             </div>
             {settings.mode === 'byok' && <div className="byok-fields">
-              <label className="field-label"><span>Base URL del endpoint</span><input type="url" value={settings.byokBaseUrl} onChange={(e) => update({ byokBaseUrl: e.target.value })} placeholder="https://api.example.com/v1" /></label>
-              <label className="field-label"><span>API key</span><input type="password" autoComplete="new-password" value={apiKey} onChange={(e) => onApiKeyChange(e.target.value)} placeholder="sk-…" /></label>
+              <label className="field-label"><span>Base URL del endpoint</span><input id="byok-base-url" type="url" maxLength={300} aria-describedby="byok-base-url-error" aria-invalid={!baseUrlValidation.ok} value={settings.byokBaseUrl} onChange={(e) => update({ byokBaseUrl: e.target.value })} placeholder="https://api.example.com/v1" /></label>
+              <p id="byok-base-url-error" role="status" hidden={baseUrlValidation.ok}>{baseUrlValidation.ok ? '' : baseUrlValidation.reason}</p>
+              <label className="field-label"><span>API key</span><input type="password" autoComplete="off" spellCheck={false} value={apiKey} onChange={(e) => onApiKeyChange(e.target.value)} placeholder="sk-…" /></label>
               <p className="memory-notice"><span>◈</span> Solo en memoria de esta sesión, nunca se guarda.</p>
             </div>}
           </section>
