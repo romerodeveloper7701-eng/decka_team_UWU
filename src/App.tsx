@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AgentStatus, ByokSession, DeskaBridge, ExecutionMode, PersistedSettings, RoleId, RunEvent, TimeOfDay, WorldEngine, WorldSnapshot } from './contracts'
 import { createAdapter, defaultSettings } from './adapters'
 import { bus } from './lib/bus'
+import { ClosedRunIds } from './lib/closed-run-ids'
+import { DEFAULT_MISSION_TIMEOUT_MS, startMissionDeadline } from './lib/mission-deadline'
 import { ROLE_IDS } from './roles'
 import CanvasStage from './components/CanvasStage'
 import ConnectModal from './components/ConnectModal'
@@ -11,9 +13,10 @@ import { Command, Log, Party, STATUS_LABEL, TopBar, type FeedItem } from './comp
 import { roleById } from './roles'
 import './styles.css'
 
-type RunState = { runId: string | null; prompt: string | null; statuses: Partial<Record<RoleId, AgentStatus>>; outputs: Partial<Record<RoleId, string>>; synthesis: string | null }
+type MissionLifecycle = 'idle' | 'running' | 'completed' | 'cancelled' | 'timed_out'
+type RunState = { runId: string | null; prompt: string | null; statuses: Partial<Record<RoleId, AgentStatus>>; outputs: Partial<Record<RoleId, string>>; synthesis: string | null; lifecycle: MissionLifecycle }
 
-const EMPTY_RUN = (): RunState => ({ runId: null, prompt: null, statuses: {}, outputs: {}, synthesis: null })
+const EMPTY_RUN = (): RunState => ({ runId: null, prompt: null, statuses: {}, outputs: {}, synthesis: null, lifecycle: 'idle' })
 
 function fallbackSettings(): PersistedSettings {
   return {
@@ -50,11 +53,13 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   const engineRef = useRef<WorldEngine | null>(null)
   const runRef = useRef<RunState>(EMPTY_RUN())
   const runIdRef = useRef<string | null>(null)
+  const closedRunIdsRef = useRef(new ClosedRunIds())
   const modeRef = useRef<ExecutionMode>('demo')
   const activeRolesRef = useRef<RoleId[]>(ROLE_IDS.slice())
   const pendingEventsRef = useRef<RunEvent[]>([])
   const flushTimerRef = useRef<number | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const deadlineCancelRef = useRef<(() => void) | null>(null)
   const keyRef = useRef('')
   const readyRef = useRef(false)
 
@@ -129,19 +134,37 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   useEffect(() => {
     const off = bus.on((message) => {
       if (message.type === 'run-started') {
-        if (message.runId === runIdRef.current) return // ya lo inició este panel
+        if (closedRunIdsRef.current.has(message.runId) || message.runId === runIdRef.current || runRef.current.lifecycle === 'running') return
         runIdRef.current = message.runId
         const statuses: Partial<Record<RoleId, AgentStatus>> = {}
         for (const role of message.roles) statuses[role] = 'thinking'
-        publishRun({ runId: message.runId, prompt: message.prompt, statuses, outputs: {}, synthesis: null })
+        publishRun({ runId: message.runId, prompt: message.prompt, statuses, outputs: {}, synthesis: null, lifecycle: 'running' })
         setFeed([{ id: ++feedIdRef.current, text: `Misión desde Deska: «${message.prompt}»`, tone: 'king' }])
         setRunning(true)
-      } else if (message.type === 'run-event' && (message.runId === null || message.runId === runIdRef.current)) {
+        deadlineCancelRef.current?.()
+        const configuredTimeout = Number(import.meta.env.VITE_MISSION_TIMEOUT_MS)
+        const timeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : DEFAULT_MISSION_TIMEOUT_MS
+        deadlineCancelRef.current = startMissionDeadline(message.runId, () => runIdRef.current, () => {
+          if (runRef.current.lifecycle !== 'running') return
+          publishRun({ ...runRef.current, lifecycle: 'timed_out' })
+          bus.emit({ type: 'run-ended', runId: message.runId })
+          abortRef.current?.abort()
+          setRunning(false)
+        }, timeoutMs, (callback, delay) => window.setTimeout(callback, delay), (timer) => window.clearTimeout(timer as number))
+      } else if (message.type === 'run-event' && message.runId === runIdRef.current && runRef.current.lifecycle === 'running') {
         // A local DeskaAdapter run already relays bus events through its emit(); only handle
         // events here when no local adapter is relaying them (external Deska-driven activity).
         if (abortRef.current && modeRef.current === 'deska') return
         receiveEvent(message.event)
       } else if (message.type === 'run-ended' && message.runId === runIdRef.current) {
+        closedRunIdsRef.current.add(message.runId)
+        deadlineCancelRef.current?.()
+        deadlineCancelRef.current = null
+        if (runRef.current.lifecycle === 'running') {
+          publishRun({ ...runRef.current, lifecycle: 'completed' })
+          abortRef.current?.abort()
+          abortRef.current = null
+        }
         setRunning(false)
       }
     })
@@ -162,8 +185,12 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   }, [bridge])
 
   const changeSettings = useCallback((next: PersistedSettings) => {
-    if (abortRef.current && (next.mode !== modeRef.current || next.roles !== settings?.roles)) {
-      abortRef.current.abort()
+    if (runRef.current.lifecycle === 'running' && (next.mode !== modeRef.current || next.roles !== settings?.roles)) {
+      if (runRef.current.lifecycle === 'running') publishRun({ ...runRef.current, lifecycle: 'cancelled' })
+      deadlineCancelRef.current?.()
+      deadlineCancelRef.current = null
+      if (runIdRef.current) bus.emit({ type: 'run-ended', runId: runIdRef.current })
+      abortRef.current?.abort()
       abortRef.current = null
       setRunning(false)
     }
@@ -173,7 +200,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
     activeRolesRef.current = active
     for (const role of ROLE_IDS) engineRef.current?.setRoleActive(role, active.includes(role))
     if (readyRef.current) void bridge.storage.save(next).catch(() => undefined)
-  }, [bridge, settings])
+  }, [bridge, publishRun, settings])
 
   const changeApiKey = useCallback((value: string) => { keyRef.current = value; setApiKey(value) }, [])
 
@@ -191,32 +218,66 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
     const statuses: Partial<Record<RoleId, AgentStatus>> = {}
     const initial = settings.mode === 'deska' ? 'idle' : 'thinking'
     roles.forEach((item) => { statuses[item.role] = initial; engineRef.current?.setAgentStatus(item.role, initial) })
-    publishRun({ runId, prompt, statuses, outputs: {}, synthesis: null })
+    publishRun({ runId, prompt, statuses, outputs: {}, synthesis: null, lifecycle: 'running' })
     setFeed([{ id: ++feedIdRef.current, text: `Misión: «${prompt}»`, tone: 'king' }])
     setRunning(true)
+    deadlineCancelRef.current?.()
+    const configuredTimeout = Number(import.meta.env.VITE_MISSION_TIMEOUT_MS)
+    const timeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : DEFAULT_MISSION_TIMEOUT_MS
+    deadlineCancelRef.current = startMissionDeadline(runId, () => runIdRef.current, () => {
+      if (runRef.current.lifecycle !== 'running') return
+      publishRun({ ...runRef.current, lifecycle: 'timed_out' })
+      bus.emit({ type: 'run-ended', runId })
+      abortRef.current?.abort()
+      setRunning(false)
+    }, timeoutMs, (callback, delay) => window.setTimeout(callback, delay), (timer) => window.clearTimeout(timer as number))
     const byok: ByokSession | null = settings.mode === 'byok' ? { baseUrl: settings.byokBaseUrl, apiKey: keyRef.current } : null
+    const emitForRun = (event: RunEvent) => {
+      if (runIdRef.current !== runId || runRef.current.lifecycle !== 'running') return
+      receiveEvent(event)
+    }
     try {
       const adapter = createAdapter(settings.mode, { byok })
-      void adapter.run({ runId, prompt, roles, signal: controller.signal }, receiveEvent).catch((error: unknown) => {
-        if (controller.signal.aborted) return
+      void adapter.run({ runId, prompt, roles, signal: controller.signal }, emitForRun).catch((error: unknown) => {
+        if (controller.signal.aborted || runIdRef.current !== runId || runRef.current.lifecycle !== 'running') return
         const message = error instanceof Error ? error.message : 'No se pudo ejecutar la consigna.'
-        receiveEvent({ type: 'error', role: 'hackathon-orchestrator', message })
-      }).finally(() => { if (runIdRef.current === runId) { setRunning(false); abortRef.current = null } })
+        emitForRun({ type: 'error', role: 'hackathon-orchestrator', message })
+      }).finally(() => {
+        if (runIdRef.current === runId) {
+          deadlineCancelRef.current?.()
+          deadlineCancelRef.current = null
+          if (runRef.current.lifecycle === 'running') publishRun({ ...runRef.current, lifecycle: 'completed' })
+          setRunning(false)
+          abortRef.current = null
+        }
+      })
     } catch (error) {
       const message = error instanceof Error ? error.message : 'El adaptador no está disponible todavía.'
-      receiveEvent({ type: 'error', role: 'hackathon-orchestrator', message })
+      emitForRun({ type: 'error', role: 'hackathon-orchestrator', message })
+      deadlineCancelRef.current?.()
+      deadlineCancelRef.current = null
+      publishRun({ ...runRef.current, lifecycle: 'completed' })
       setRunning(false)
     }
   }, [bridge, publishRun, receiveEvent, running, settings])
 
-  const stop = useCallback(() => { abortRef.current?.abort(); abortRef.current = null; setRunning(false) }, [])
+  const stop = useCallback(() => {
+    if (!runRef.current.runId || runRef.current.lifecycle !== 'running') return
+    deadlineCancelRef.current?.()
+    deadlineCancelRef.current = null
+    publishRun({ ...runRef.current, lifecycle: 'cancelled' })
+    if (runRef.current.runId) bus.emit({ type: 'run-ended', runId: runRef.current.runId })
+    abortRef.current?.abort()
+    abortRef.current = null
+    setRunning(false)
+  }, [publishRun])
   const setTime = useCallback((time: TimeOfDay) => {
     if (!settings) return
     engineRef.current?.setTimeOfDay(time)
     changeSettings({ ...settings, timeOfDay: time })
   }, [changeSettings, settings])
 
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => () => { deadlineCancelRef.current?.(); abortRef.current?.abort() }, [])
 
   // Connector instances stay headless while retaining bus, run, and snapshot behavior.
   if (bridge.place === 'connector') return null
@@ -239,7 +300,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
       </div>
       <Command onLaunch={launch} onStop={stop} running={running} disabled={!active || blocked} mcpBlocked={blocked} initialPrompt={queryPrompt} />
     </section>
-    <Log selected={selected} statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} feed={feed} running={running} />
+    <Log selected={selected} statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} feed={feed} running={running} lifecycle={run.lifecycle} />
     {linkOpen && <LinkModal bridge={bridge} onClose={() => setLinkOpen(false)} />}
     {modalOpen && <ConnectModal settings={settings} apiKey={apiKey} onApiKeyChange={changeApiKey} onSettingsChange={changeSettings} onClose={() => setModalOpen(false)} />}
   </main>

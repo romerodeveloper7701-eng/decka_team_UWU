@@ -90,13 +90,14 @@ export function Party({ settings, statuses, selected, onSelect }: {
 }
 
 /* ── panel derecho: agente elegido, decreto y registro ── */
-export function Log({ selected, statuses, outputs, synthesis, feed, running }: {
+export function Log({ selected, statuses, outputs, synthesis, feed, running, lifecycle }: {
   selected: RoleId; statuses: Partial<Record<RoleId, AgentStatus>>; outputs: Partial<Record<RoleId, string>>
-  synthesis: string | null; feed: FeedItem[]; running: boolean
+  synthesis: string | null; feed: FeedItem[]; running: boolean; lifecycle: 'idle' | 'running' | 'completed' | 'cancelled' | 'timed_out'
 }) {
   const role = roleById(selected)
   const st = statuses[selected] ?? 'idle'
   const out = outputs[selected]
+  const lifecycleLabel = lifecycle === 'running' ? 'Misión activa' : lifecycle === 'completed' ? 'Misión completada' : lifecycle === 'cancelled' ? 'Misión cancelada' : lifecycle === 'timed_out' ? 'Tiempo agotado' : 'En reposo'
   const logRef = useRef<HTMLOListElement>(null)
   useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight }, [feed])
   return (
@@ -124,6 +125,7 @@ export function Log({ selected, statuses, outputs, synthesis, feed, running }: {
         </div>
       </section>
       <section className="rl-panel rl-feed" aria-labelledby="rl-feed-title">
+        <p role="status" aria-live="polite" data-mission-state={lifecycle}>{lifecycleLabel}</p>
         <h2 id="rl-feed-title" className="rl-title">REGISTRO <span>{running ? '● en vivo' : '○ en reposo'}</span></h2>
         <ol ref={logRef} aria-live="polite" aria-relevant="additions">
           {feed.length === 0 && <li className="rl-dim">// aquí verás cómo hablan tus agentes entre sí</li>}

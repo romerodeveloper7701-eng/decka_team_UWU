@@ -1,5 +1,6 @@
 import type { AgentStatus, DeskaBridge, PersistedSettings, RoleId, RunEvent, SpellKind } from '../contracts'
 import { bus } from '../lib/bus'
+import { ClosedRunIds } from '../lib/closed-run-ids'
 import { isRoleId } from '../roles'
 import type { DeskaActionCall, DeskaSdk } from './types'
 
@@ -37,7 +38,7 @@ function settingsOnly(value: unknown): PersistedSettings | null {
 
 function invalid(error: 'invalid' | 'failed' | 'conflict' = 'invalid') { return { ok: false, error } }
 
-function actionEvent(call: DeskaActionCall, currentRunId: string | null): { event?: RunEvent; result?: unknown } {
+function actionEvent(call: DeskaActionCall, currentRunId: string | null, terminalRoles: Set<RoleId>): { event?: RunEvent; result?: unknown } {
   if (!currentRunId) {
     return { result: call.action === 'read_world_state' ? { running: false, roles: [] } : invalid('conflict') }
   }
@@ -56,13 +57,18 @@ function actionEvent(call: DeskaActionCall, currentRunId: string | null): { even
   const { runId, ...input } = call.input
   if (!active || runId !== currentRunId) return { result: invalid('conflict') }
   if (!isRole(input.role) || !snapshot.activeRoles.includes(input.role)) return { result: invalid() }
+  if (terminalRoles.has(input.role)) return { result: invalid('conflict') }
   switch (call.action) {
     case 'assign_role_status': {
       if (!hasOnly(input, ['role', 'status', 'note']) || !isRole(input.role) || !isStatus(input.status) || (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > 4000))) return { result: invalid() }
+      if (input.status === 'done') return { event: { type: 'done', role: input.role, output: input.note ?? '' }, result: { ok: true } }
+      if (input.status === 'error') return { event: { type: 'error', role: input.role, message: input.note ?? 'El rol terminó con error.' }, result: { ok: true } }
       return { event: { type: 'status', role: input.role, status: input.status, ...(input.note === undefined ? {} : { note: input.note }) }, result: { ok: true } }
     }
     case 'trigger_agent_spell': {
       if (!hasOnly(input, ['role', 'kind', 'target']) || !isRole(input.role) || (input.kind !== undefined && !isSpellKind(input.kind)) || (input.target !== undefined && !isRole(input.target))) return { result: invalid() }
+      if (input.target !== undefined && !snapshot.activeRoles.includes(input.target)) return { result: invalid() }
+      if (input.target !== undefined && terminalRoles.has(input.target)) return { result: invalid('conflict') }
       return { event: { type: 'spell', role: input.role, ...(input.kind === undefined ? {} : { kind: input.kind }), ...(input.target === undefined ? {} : { target: input.target }) }, result: { ok: true } }
     }
     case 'publish_agent_output': {
@@ -78,6 +84,8 @@ function actionEvent(call: DeskaActionCall, currentRunId: string | null): { even
 export function initDeskaBridge(): DeskaBridge {
   const deska: DeskaSdk | undefined = typeof window === 'undefined' ? undefined : window.deska
   let currentRunId: string | null = null
+  const terminalRoles = new Set<RoleId>()
+  const closedRunIds = new ClosedRunIds()
   let taskCount = deska?.init?.agent?.tasks ?? 0
   const connectionListeners = new Set<(tasks: number) => void>()
   const publishConnection = (tasks: number) => {
@@ -87,8 +95,24 @@ export function initDeskaBridge(): DeskaBridge {
     }
   }
   const unsubscribeBus = bus.on((message) => {
-    if (message.type === 'run-started') currentRunId = message.runId
-    if (message.type === 'run-ended' && currentRunId === message.runId) currentRunId = null
+    if (message.type === 'run-started') {
+      if (message.runId === currentRunId || closedRunIds.has(message.runId) || currentRunId !== null) return
+      queueMicrotask(() => {
+        if (currentRunId !== null || closedRunIds.has(message.runId)) return
+        const snapshot = bus.getSnapshot()
+        if (snapshot?.mode !== 'deska' || snapshot.run.runId !== message.runId) return
+        currentRunId = message.runId
+        terminalRoles.clear()
+      })
+    }
+    if (message.type === 'run-event' && message.runId === currentRunId && (message.event.type === 'done' || message.event.type === 'error')) terminalRoles.add(message.event.role)
+    if (message.type === 'run-ended') {
+      closedRunIds.add(message.runId)
+      if (currentRunId === message.runId) {
+        currentRunId = null
+        terminalRoles.clear()
+      }
+    }
   })
   void unsubscribeBus // the bridge lifetime matches the panel lifetime
 
@@ -126,10 +150,13 @@ export function initDeskaBridge(): DeskaBridge {
     let result: unknown
     let event: RunEvent | undefined
     try {
-      const actionResult = actionEvent({ callId, action, input }, currentRunId)
+      const actionResult = actionEvent({ callId, action, input }, currentRunId, terminalRoles)
       result = actionResult.result
       event = actionResult.event
-      if (event) bus.emit({ type: 'run-event', runId: currentRunId, event })
+      if (event) {
+        if (event.type === 'done' || event.type === 'error') terminalRoles.add(event.role)
+        bus.emit({ type: 'run-event', runId: currentRunId, event })
+      }
     } catch {
       result = invalid()
     }

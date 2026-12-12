@@ -305,6 +305,7 @@ class DeskaAdapter implements ModelAdapter {
     const outputs: Partial<Record<RoleId, string>> = {}
     const finished = new Set<RoleId>()
     let hasSynthesis = false
+    let externallyEnded = false
     bus.emit({ type: 'run-started', runId: req.runId, prompt: req.prompt, roles })
     await new Promise<void>((resolve) => {
       const clean = () => {
@@ -313,7 +314,13 @@ class DeskaAdapter implements ModelAdapter {
       }
       const onAbort = () => { clean(); resolve() }
       const unsubscribe = bus.on((message) => {
-        if (message.type !== 'run-event' || (message.runId !== null && message.runId !== req.runId)) return
+        if (message.type === 'run-ended' && message.runId === req.runId) {
+          externallyEnded = true
+          clean()
+          resolve()
+          return
+        }
+        if (message.type !== 'run-event' || message.runId !== req.runId) return
         if (message.event.type === 'synthesis') hasSynthesis = true
         if (message.event.type === 'chunk') outputs[message.event.role] = (outputs[message.event.role] ?? '') + message.event.text
         if (message.event.type === 'done') { outputs[message.event.role] = message.event.output; finished.add(message.event.role) }
@@ -327,7 +334,7 @@ class DeskaAdapter implements ModelAdapter {
     if (!req.signal.aborted && !hasSynthesis) {
       emit({ type: 'synthesis', text: localSynthesis(req.prompt, outputs) })
     }
-    bus.emit({ type: 'run-ended', runId: req.runId })
+    if (!externallyEnded) bus.emit({ type: 'run-ended', runId: req.runId })
   }
 }
 
