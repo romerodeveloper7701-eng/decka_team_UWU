@@ -37,6 +37,19 @@ const rolePrompt = (role: RoleId, prompt: string): string => {
   }
 }
 
+const personaVoice = (role: RoleId): string => {
+  const persona = ROLES.find((item) => item.id === role)?.persona
+  const tone: Record<RoleId, string> = {
+    'hackathon-orchestrator': 'Abre con «Decreto real:» y habla con autoridad serena.',
+    'independent-validator': 'Presenta hallazgos precisos y comprobables como un veredicto.',
+    'personal-orchestrator': 'Explica el recorrido como un mapa claro de pasos, dependencias e hitos.',
+    'security-analyst': 'Habla como protectora firme; prioriza riesgos concretos y defensas proporcionadas.',
+    'software-engineer': 'Concreta arquitectura, interfaces y pasos de implementación.',
+    'technical-teacher-v2': 'Explica en lenguaje llano y con un ejemplo, sin rimas forzadas.',
+  }
+  return persona ? `Eres ${persona.name}, ${persona.rpgClass}, ${persona.title}. ${tone[role]}` : ''
+}
+
 interface PromptContext {
   theme: string
   reservation: boolean
@@ -72,17 +85,17 @@ const demoText = (role: RoleId, prompt: string): string => {
 
   switch (role) {
     case 'hackathon-orchestrator':
-      return `Objetivo: resolver ${context.theme} con un flujo simple y confiable. Éxito significa completar la tarea sin duplicados, cobros inciertos ni exposición de datos.`
+      return `Decreto real: el objetivo es resolver ${context.theme} con un flujo simple y confiable. Éxito significa completar la tarea sin duplicados, cobros inciertos ni exposición de datos.`
     case 'personal-orchestrator':
-      return `1) Día 1: acordar el flujo principal de ${context.theme} y dibujar sus estados; validar el alcance con un ejemplo real. 2) Días 2–3: construir primero el recorrido feliz y la persistencia.${booking}${payment}${identity}${data} 3) Día 4: probar errores, concurrencia y permisos. 4) Día 5: revisar métricas, corregir fallos y hacer una demo con datos de prueba. Publica cada hito solo cuando su prueba pase.`
+      return `Mapa de la misión\n1) Día 1: acordar el flujo principal de ${context.theme} y dibujar sus estados; validar el alcance con un ejemplo real. 2) Días 2–3: construir primero el recorrido feliz y la persistencia.${booking}${payment}${identity}${data} 3) Día 4: probar errores, concurrencia y permisos. 4) Día 5: revisar métricas, corregir fallos y hacer una demo con datos de prueba. Publica cada hito solo cuando su prueba pase.`
     case 'independent-validator':
-      return `Criterios verificables para ${context.theme}: 1) una operación válida produce un resultado visible y persistido; 2) datos incompletos muestran un error útil y no cambian el estado; 3) repetir una petición no duplica efectos.${booking ? ' En reservas, dos solicitudes simultáneas para el mismo horario deben dejar exactamente una confirmada.' : ''}${payment ? ' Un webhook repetido debe reflejar un solo cobro y estado final.' : ''}${identity ? ' Una cuenta sin permiso recibe 403.' : ''}${data ? ' La salida respeta los límites de privacidad definidos.' : ''} Riesgo de consistencia: interfaz y base de datos pueden mostrar estados distintos; comprueba ambos después de cada transición.`
+      return `Veredicto de la Arquera\nCriterios verificables para ${context.theme}: 1) una operación válida produce un resultado visible y persistido; 2) datos incompletos muestran un error útil y no cambian el estado; 3) repetir una petición no duplica efectos.${booking ? ' En reservas, dos solicitudes simultáneas para el mismo horario deben dejar exactamente una confirmada.' : ''}${payment ? ' Un webhook repetido debe reflejar un solo cobro y estado final.' : ''}${identity ? ' Una cuenta sin permiso recibe 403.' : ''}${data ? ' La salida respeta los límites de privacidad definidos.' : ''} Riesgo de consistencia: interfaz y base de datos pueden mostrar estados distintos; comprueba ambos después de cada transición.`
     case 'security-analyst':
-      return `Tres riesgos para ${context.theme}: 1) abuso de acceso; mitiga verificando identidad y permiso en el servidor.${identity ? ' Rota sesiones y usa cookies HttpOnly, Secure y SameSite.' : ''} 2) alteración o duplicación de operaciones; valida entradas, limita intentos y registra cambios.${booking ? ' Usa transacciones para bloquear reservas en conflicto.' : ''}${payment ? ' Verifica la firma de Stripe y deduplica webhooks.' : ''} 3) exposición de información; minimiza datos, cifra secretos y restringe registros. Prueba cada control con una cuenta ajena, una petición repetida y un error provocado; alerta ante patrones anómalos.`
+      return `Juramento de la Paladina\nTres riesgos para ${context.theme}: 1) abuso de acceso; mitiga verificando identidad y permiso en el servidor.${identity ? ' Rota sesiones y usa cookies HttpOnly, Secure y SameSite.' : ''} 2) alteración o duplicación de operaciones; valida entradas, limita intentos y registra cambios.${booking ? ' Usa transacciones para bloquear reservas en conflicto.' : ''}${payment ? ' Verifica la firma de Stripe y deduplica webhooks.' : ''} 3) exposición de información; minimiza datos, cifra secretos y restringe registros. Prueba cada control con una cuenta ajena, una petición repetida y un error provocado; alerta ante patrones anómalos.`
     case 'software-engineer':
-      return `Arquitectura para ${context.theme}: frontend React consume una API TypeScript; módulos de dominio validan reglas antes de escribir en PostgreSQL. Modela usuarios y operaciones con estados explícitos.${booking ? ' Para reservas, guarda recurso, intervalo y estado; una transacción evita solapamientos y la retención vence automáticamente.' : ''}${payment ? ' Expón POST /checkout y POST /webhooks/stripe; guarda el identificador del proveedor con restricción única e idempotencia.' : ''}${identity ? ' Añade middleware de sesión y autorización por rol.' : ''}${data ? ' Aísla el módulo de datos y registra evaluaciones sin información sensible.' : ''} Devuelve errores tipados, añade pruebas de integración de los límites y deja la interfaz como única responsable de presentar estados.`
+      return `Tratado del Erudito\nArquitectura para ${context.theme}: frontend React consume una API TypeScript; módulos de dominio validan reglas antes de escribir en PostgreSQL. Modela usuarios y operaciones con estados explícitos.${booking ? ' Para reservas, guarda recurso, intervalo y estado; una transacción evita solapamientos y la retención vence automáticamente.' : ''}${payment ? ' Expón POST /checkout y POST /webhooks/stripe; guarda el identificador del proveedor con restricción única e idempotencia.' : ''}${identity ? ' Añade middleware de sesión y autorización por rol.' : ''}${data ? ' Aísla el módulo de datos y registra evaluaciones sin información sensible.' : ''} Devuelve errores tipados, añade pruebas de integración de los límites y deja la interfaz como única responsable de presentar estados.`
     case 'technical-teacher-v2':
-      return `Piensa en ${context.theme} como una fila con una sola ficha disponible: primero se aparta por unos minutos, luego se confirma o se libera. El servidor es quien guarda esa ficha, así que dos pantallas no pueden adjudicarla a la vez.${payment ? ' El pago funciona como un recibo: Stripe avisa al servidor y la misma notificación repetida no crea otro cargo.' : ''}${identity ? ' La sesión es una credencial temporal; cada puerta vuelve a comprobar qué puede hacer la persona.' : ''}${data ? ' Los datos se parecen a llaves: solo se entregan a quien realmente las necesita.' : ''} Ejemplo: al elegir un horario ocupado, la app explica que ya no está disponible y ofrece alternativas, en vez de confirmar algo falso.`
+      return `Balada del Bardo\nPiensa en ${context.theme} como una fila con una sola ficha disponible: primero se aparta por unos minutos, luego se confirma o se libera. El servidor es quien guarda esa ficha, así que dos pantallas no pueden adjudicarla a la vez.${payment ? ' El pago funciona como un recibo: Stripe avisa al servidor y la misma notificación repetida no crea otro cargo.' : ''}${identity ? ' La sesión es una credencial temporal; cada puerta vuelve a comprobar qué puede hacer la persona.' : ''}${data ? ' Los datos se parecen a llaves: solo se entregan a quien realmente las necesita.' : ''} Ejemplo: al elegir un horario ocupado, la app explica que ya no está disponible y ofrece alternativas, en vez de confirmar algo falso.`
   }
 }
 
@@ -144,7 +157,7 @@ const demoSynthesis = (prompt: string, context: PromptContext): string => {
     context.identity && 'acceso fuera de permisos',
     context.data && 'exposición de datos personales',
   ].filter(Boolean).join(', ') || 'entradas inválidas y estados inconsistentes'
-  return `Síntesis del Orquestador\n\nObjetivo: entregar ${context.theme} con una experiencia clara y un estado confiable para cada operación.\n\nDecisión de arquitectura: ${architecture}${payment}\n\nPróximos pasos prioritarios:\n1. Acordar estados, reglas y criterios de aceptación del flujo principal.\n2. Implementar persistencia y validaciones en servidor; hacer atómicas las operaciones concurrentes.\n3. Conectar la interfaz y mostrar confirmaciones, errores y alternativas útiles.\n4. Probar casos simultáneos, reintentos, permisos y fallos del proveedor antes de la demo.\n\nRiesgos clave: ${risks}. Mitigarlos con transacciones, restricciones únicas, autorización del lado servidor y registros sin secretos.\n\nCriterio de aceptación: una operación válida termina una sola vez en el estado correcto; las inválidas o repetidas no producen efectos duplicados y la persona entiende el resultado. Consigna: “${prompt}”.`
+  return `Decreto del Rey\n\nObjetivo: entregar ${context.theme} con una experiencia clara y un estado confiable para cada operación.\n\nDecisión de arquitectura: ${architecture}${payment}\n\nPróximos pasos prioritarios:\n1. Acordar estados, reglas y criterios de aceptación del flujo principal.\n2. Implementar persistencia y validaciones en servidor; hacer atómicas las operaciones concurrentes.\n3. Conectar la interfaz y mostrar confirmaciones, errores y alternativas útiles.\n4. Probar casos simultáneos, reintentos, permisos y fallos del proveedor antes de la demo.\n\nRiesgos clave: ${risks}. Mitigarlos con transacciones, restricciones únicas, autorización del lado servidor y registros sin secretos.\n\nCriterio de aceptación: una operación válida termina una sola vez en el estado correcto; las inválidas o repetidas no producen efectos duplicados y la persona entiende el resultado. Consigna: “${prompt}”.`
 }
 const wait = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => {
   if (signal.aborted) return resolve()
@@ -255,7 +268,7 @@ class ByokAdapter implements ModelAdapter {
       emit({ type: 'status', role, status: 'casting' })
       try {
         const output = await this.complete(config, [
-          { role: 'system', content: `Eres ${role}, un especialista del equipo ASCII Agent Realm. Responde en español, de forma concreta y acorde a tu función. ${rolePrompt(role, req.prompt)}` },
+          { role: 'system', content: `${personaVoice(role)} Responde en español, de forma concreta y acorde a tu función técnica. ${rolePrompt(role, req.prompt)}` },
           { role: 'user', content: req.prompt },
         ], req.signal, (text) => emit({ type: 'chunk', role, text }))
         if (req.signal.aborted) return
@@ -275,7 +288,7 @@ class ByokAdapter implements ModelAdapter {
     }
     try {
       const synthesis = await this.complete(orchestrator, [
-        { role: 'system', content: 'Eres el Orquestador. En español, consolida objetivo, decisión de arquitectura, 3–5 próximos pasos priorizados, riesgos y criterio de aceptación en 120–180 palabras. Identifica aportes con sus etiquetas humanas; resume en lugar de repetirlos. No inventes aportes faltantes.' },
+        { role: 'system', content: `Eres ${ROLES[0].persona.name}. Abre la síntesis con «Decreto del Rey». En español, consolida objetivo, decisión de arquitectura, 3–5 próximos pasos priorizados, riesgos y criterio de aceptación en 120–180 palabras. Identifica aportes con sus etiquetas humanas; resume en lugar de repetirlos. No inventes aportes faltantes.` },
         { role: 'user', content: `Consigna: ${req.prompt}\n\nAportes:\n${contributions}` },
       ], req.signal, () => undefined)
       if (!req.signal.aborted) emit({ type: 'synthesis', text: synthesis || contributions })
@@ -327,4 +340,10 @@ export function createAdapter(mode: ExecutionMode, ctx: { byok: ByokSession | nu
   if (mode === 'byok') return new ByokAdapter(ctx.byok)
   if (mode === 'deska') return new DeskaAdapter()
   return new DemoAdapter()
+}
+
+export async function runDemoPreview(prompt: string, signal: AbortSignal, emit: (e: RunEvent) => void): Promise<void> {
+  const defaults = defaultSettings()
+  const roles = defaults.roles.map((config) => ({ ...config, active: true }))
+  await new DemoAdapter().run({ runId: 'landing-preview', prompt, roles, signal }, emit)
 }

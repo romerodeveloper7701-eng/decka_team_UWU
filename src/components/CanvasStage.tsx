@@ -45,8 +45,9 @@ export default function CanvasStage({ activeRoles, initialTime, onEngine }: Canv
   useEffect(() => { engineRef.current?.setTimeOfDay(initialTime) }, [initialTime])
 
   return (
-    <div className="canvas-stage" aria-label="Mundo de agentes">
-      <canvas ref={canvasRef} className="world-canvas" aria-label="Mundo ASCII interactivo" />
+    <div className="canvas-stage">
+      <p className="sr-only">Mundo ASCII interactivo donde seis personajes atienden una consigna en paralelo. Muévete con WASD o las flechas, haz clic o toca una celda para caminar, y pulsa Espacio para lanzar un hechizo. Cambia entre día y noche con el botón del HUD.</p>
+      <canvas ref={canvasRef} className="world-canvas" role="img" aria-label="Mundo ASCII interactivo con agentes" />
       {fallback && (
         <div className="engine-fallback" role="status">
           <span className="fallback-mark">[ Ǝ ]</span>

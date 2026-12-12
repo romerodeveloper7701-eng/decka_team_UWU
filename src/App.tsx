@@ -29,9 +29,14 @@ function fallbackSettings(): PersistedSettings {
 }
 
 export default function App({ bridge }: { bridge: DeskaBridge }) {
+  const queryPrompt = (() => {
+    const hashQuery = window.location.hash.split('?')[1] ?? ''
+    return new URLSearchParams(hashQuery).get('q') ?? ''
+  })()
   const [settings, setSettings] = useState<PersistedSettings | null>(null)
   const [apiKey, setApiKey] = useState('')
   const [modalOpen, setModalOpen] = useState(() => {
+    if (queryPrompt) return false
     try { return sessionStorage.getItem('ascii-agent-realm:connected') !== 'yes' } catch { return true }
   })
   const [connectedTasks, setConnectedTasks] = useState(0)
@@ -199,7 +204,7 @@ export default function App({ bridge }: { bridge: DeskaBridge }) {
   return <main className="app-shell">
     <Hud mode={settings.mode} timeOfDay={settings.timeOfDay} onTimeChange={setTime} onConnect={() => setModalOpen(true)} connectedTasks={connectedTasks} engine={engine} />
     <div className="realm-layout">
-      <section className="world-column"><CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} /><CommandBar onLaunch={launch} onStop={stop} running={running} disabled={!settings.roles.some((role) => role.active)} /></section>
+      <section className="world-column"><CanvasStage activeRoles={activeRolesRef.current} initialTime={settings.timeOfDay} onEngine={onEngine} /><CommandBar onLaunch={launch} onStop={stop} running={running} disabled={!settings.roles.some((role) => role.active)} initialPrompt={queryPrompt} /></section>
       <OutputPanel statuses={run.statuses} outputs={run.outputs} synthesis={run.synthesis} running={running} />
     </div>
     {modalOpen && <ConnectModal settings={settings} apiKey={apiKey} onApiKeyChange={changeApiKey} onSettingsChange={changeSettings} onClose={closeModal} />}

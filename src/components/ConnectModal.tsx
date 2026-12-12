@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import type { ExecutionMode, PersistedSettings, ProviderId } from '../contracts'
 import { ROLES } from '../roles'
 import { validateByokBaseUrl } from '../adapters'
+import RolePersona from './RolePersona'
 
 interface ConnectModalProps {
   settings: PersistedSettings
@@ -48,7 +49,7 @@ export default function ConnectModal({ settings, apiKey, onApiKeyChange, onSetti
         <header className="modal-header">
           <div className="modal-kicker">CONFIGURACIÓN DEL REINO <span>✦</span></div>
           <h2 id="connect-title">Conectar Ecosistema de Modelos</h2>
-          <p>Elige quién participa y cómo responderá cada agente.</p>
+          <p>Elige quién participa y cómo responderá cada personaje.</p>
           <button ref={closeRef} className="icon-button modal-close" onClick={onClose} aria-label="Cerrar">×</button>
         </header>
 
@@ -60,12 +61,11 @@ export default function ConnectModal({ settings, apiKey, onApiKeyChange, onSetti
                 const config = settings.roles.find((item) => item.role === role.id)
                 if (!config) return null
                 return <div className={`role-config ${config.active ? '' : 'role-inactive'}`} key={role.id} style={{ '--role-color': role.color } as CSSProperties}>
-                  <label className="role-switch" aria-label={`Activar ${role.label}`}>
+                  <label className="role-switch" aria-label={`Activar ${role.persona.name}`}>
                     <input type="checkbox" checked={config.active} onChange={(e) => updateRole(role.id, { active: e.target.checked })} />
                     <span className="switch-track" />
                   </label>
-                  <span className="role-glyph">{role.glyph}</span>
-                  <div className="role-identity"><strong>{role.label}</strong><small>{role.duty}</small></div>
+                  <RolePersona role={role} />
                   <label className="field-label provider-field"><span>Proveedor</span><select value={config.provider} onChange={(e) => updateRole(role.id, { provider: e.target.value as ProviderId })}>{PROVIDERS.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
                   <label className="field-label model-field"><span>Modelo</span><input maxLength={120} value={config.model} onChange={(e) => updateRole(role.id, { model: e.target.value })} placeholder="Nombre del modelo" /></label>
                 </div>

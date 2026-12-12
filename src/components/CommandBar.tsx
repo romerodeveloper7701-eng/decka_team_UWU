@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 
-interface CommandBarProps { onLaunch: (prompt: string) => void; onStop: () => void; running: boolean; disabled?: boolean }
+interface CommandBarProps { onLaunch: (prompt: string) => void; onStop: () => void; running: boolean; disabled?: boolean; initialPrompt?: string }
 
-export default function CommandBar({ onLaunch, onStop, running, disabled = false }: CommandBarProps) {
-  const [prompt, setPrompt] = useState('')
+export default function CommandBar({ onLaunch, onStop, running, disabled = false, initialPrompt = '' }: CommandBarProps) {
+  const [prompt, setPrompt] = useState(initialPrompt)
   const submit = (event: FormEvent) => { event.preventDefault(); if (!running && !disabled && prompt.trim()) { onLaunch(prompt.trim()); setPrompt('') } }
   return <div className="command-dock">
     <div className="command-hint"><span className="hint-key">⌨</span><span>WASD / Flechas <i>·</i> Click <i>·</i> Espacio</span></div>

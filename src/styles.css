@@ -168,6 +168,70 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .modal-footer > span { display: flex; align-items: center; gap: 7px; color: #84907e; font-size: 8px; }
 .modal-footer .button { min-width: 91px; }
 
+/* RPG personas */
+.role-config { grid-template-columns: 28px minmax(150px, 1fr) minmax(130px, .72fr) minmax(140px, .8fr); }
+.persona-identity { min-width: 0; display: flex; align-items: center; gap: 9px; }
+.persona-avatar { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; overflow: hidden; border: 1px solid #3d4437; border-radius: 4px; background: #111510; }
+.persona-avatar img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.persona-fallback { color: var(--role-color); font-size: 17px; font-weight: 700; }
+.persona-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.persona-copy strong { color: #e4e5d9; font-size: 10px; font-weight: 650; }
+.persona-class { overflow: hidden; color: #c1c6b9; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.persona-copy small { overflow: hidden; color: #a6ad9f; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.agent-output-head > .persona-identity { flex: 1; }
+.agent-output .persona-avatar { width: 32px; height: 32px; flex-basis: 32px; }
+.agent-output .persona-copy { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 7px; }
+.agent-output .persona-copy strong { font-size: 10px; }
+.agent-output .persona-class { color: #b7beb0; font-size: 8px; }
+.agent-output .persona-copy small { width: 100%; }
+.agent-state { color: #abb1a5; }
+.agent-state.state-thinking, .agent-state.state-casting { color: #e0ca8b; }
+.agent-state.state-done { color: #b5d59f; }
+.agent-state.state-error { color: #efa99c; }
+.synthesis-card p { color: #e0d8c4; }
+.back-home { min-height: 32px; display: inline-flex; align-items: center; padding: 0 5px; color: #d0d5c9; font-size: 10px; text-decoration: underline; text-underline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f1c96b; outline-offset: 3px; }
+.role-switch { width: 28px; height: 24px; display: flex; align-items: center; }
+.role-config.role-inactive { opacity: 1; border-color: #42483d; background: #171b16; }
+.role-switch input { width: 24px; height: 24px; }
+.role-switch input:focus-visible + .switch-track { outline: 3px solid #f1c96b; outline-offset: 3px; }
+.mode-option input:focus-visible + .radio-mark { outline: 3px solid #f1c96b; outline-offset: 3px; }
+
+/* Keep secondary copy readable against the dark panels. */
+.brand-block p, .hud-stats, .engine-fallback > span:last-child,
+.canvas-caption, .command-hint, .command-bar input::placeholder,
+.output-live, .agent-output > p, .modal-header p, .section-heading p,
+.field-label, .mode-copy small, .memory-notice, .modal-footer > span,
+.synthesis-heading small, .role-identity small, .role-switch input + .switch-track,
+.role-switch input + .switch-track::after { color: #a4ab9d; }
+.modal-kicker, .section-index, .canvas-caption span:first-child,
+.synthesis-heading small, .synthesis-heading > span, .output-toggle-icon,
+.hint-key { color: #e1c879; }
+.output-live.live-active { color: #e3cc86; }
+.button-quiet { color: #d2d7cb; }
+.icon-button { color: #c4cabc; }
+.mode-badge { color: #f0d58f; }
+.mode-byok { color: #b7e1c5; }
+.mode-deska { color: #c5d0f0; }
+
+@media (max-width: 980px) {
+  .role-config { grid-template-columns: 28px minmax(130px, 1fr) minmax(120px, .8fr); }
+  .model-field { grid-column: 2 / -1; }
+}
+@media (max-width: 720px) {
+  .button { min-height: 32px; }
+  .role-config { grid-template-columns: 28px minmax(0, 1fr) minmax(120px, .82fr); }
+  .persona-identity { grid-column: 2 / -1; grid-row: 1; }
+  .role-switch { grid-column: 1; grid-row: 1; }
+  .provider-field { grid-column: 2; grid-row: 2; }
+  .model-field { grid-column: 3; grid-row: 2; }
+  .back-home { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
 @media (max-width: 980px) {
   .app-shell { padding-right: 20px; padding-left: 20px; }
   .realm-layout { grid-template-columns: minmax(0, 1fr) 275px; gap: 12px; }
@@ -232,4 +296,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 }
 @media (hover: none) and (pointer: coarse) {
   .touch-spell-wrap { display: block; }
+}
+
+/* Persona rows replace the former glyph and identity columns at every breakpoint. */
+@media (max-width: 980px) {
+  .role-config { grid-template-columns: 28px minmax(130px, 1fr) minmax(120px, .8fr); }
+  .model-field { grid-column: 2 / -1; }
+}
+@media (max-width: 720px) {
+  .button { min-height: 32px; }
+  .role-config { grid-template-columns: 28px minmax(0, 1fr) minmax(120px, .82fr); }
+  .persona-identity { grid-column: 2 / -1; grid-row: 1; }
+  .role-switch { grid-column: 1; grid-row: 1; }
+  .provider-field { grid-column: 2; grid-row: 2; }
+  .model-field { grid-column: 3; grid-row: 2; }
+  .back-home { font-size: 9px; }
 }

@@ -26,6 +26,7 @@ export default function Hud({ mode, timeOfDay, onTimeChange, onConnect, connecte
         <div><h1>ASCII Agent Realm</h1><p>Un ecosistema arcano de agentes</p></div>
       </div>
       <div className="hud-tools">
+        <a className="back-home" href="#/" aria-label="Volver a la portada">Volver a la portada</a>
         <div className="hud-stats">
           <span className={`mode-badge mode-${mode}`}>{mode === 'demo' ? 'DEMO' : mode === 'byok' ? 'BYOK' : 'DESKA'}</span>
           <span className="connection-state"><i className={connectedTasks > 0 ? 'status-dot is-online' : 'status-dot'} />{connectedTasks} Deska</span>
