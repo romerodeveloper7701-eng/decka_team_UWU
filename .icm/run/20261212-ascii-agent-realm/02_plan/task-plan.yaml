@@ -1,0 +1,29 @@
+# Jerarquía (T3, hackathon): 1 orquestador -> 3 workers en paralelo con write_set exclusivo -> validación independiente
+orchestrator:
+  role: hackathon-orchestrator
+  agent: claude-code (this task)
+  owns: [src/contracts.ts, src/roles.ts, src/lib/bus.ts, src/main.tsx, index.html, vite.config.ts, package.json, pnpm-lock.yaml, tsconfig.json, .icm/**]
+interface_contract: src/contracts.ts   # FROZEN
+workspace: shared-exclusive   # same folder; disjoint write_sets, verified via git diff --name-only
+slices:
+  - id: S1-engine
+    role: software-engineer
+    agent: antigravity (account Sebas)
+    write_set: [src/engine/**]
+    excluded_paths: ["everything else"]
+    acceptance: [pasto con viento, obstáculos con colisión, lago reflectante (cielo/árboles/agentes/luna/estrellas), nubes con sombra, rampa " .:-=+*#%@", día/noche suave, luciérnagas, glow solo en emisores, jugador WASD/flechas/click + Space hechizo que quema pasto que se regenera, 6 magos con estaciones y castAgentSpell hacia el orquestador, 60 FPS a 112x42]
+  - id: S2-adapters-deska
+    role: software-engineer
+    agent: codex
+    write_set: [src/adapters/**, src/deska/**, public/panel.json]
+    acceptance: [ModelAdapter demo/byok/deska, streaming paralelo realista por rol, síntesis final, BYOK OpenAI-compatible con key solo en memoria, bridge Deska v8 con 4 acciones, storage con fallback, panel.json schema 1 sdk 8]
+  - id: S3-ui
+    role: software-engineer
+    agent: codex
+    write_set: [src/App.tsx, src/components/**, src/styles.css]
+    acceptance: [CanvasStage con engine via useRef, HUD día/noche + botón hechizo táctil + abrir modal, modal Conectar Ecosistema de Modelos, barra de comando, panel colapsable Salida Completa, modo connector sin canvas]
+validation:
+  - id: V1
+    role: independent-validator (+ security-analyst checklist for BYOK/MCP input)
+    agent: antigravity or codex in fresh read-only context
+    checks: [pnpm build, write_set audit, acceptance criteria, secrets hygiene, MCP input validation]
